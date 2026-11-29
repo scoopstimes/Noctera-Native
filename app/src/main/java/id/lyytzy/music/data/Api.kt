@@ -33,7 +33,7 @@ object Api {
             } catch (e: CancellationException) {
                 throw e
             } catch (second: Exception) {
-                throw RuntimeException("${first.message ?: first::class.simpleName}\n(cadangan) ${second.message}", second)
+                throw RuntimeException("${first.message ?: first::class.simpleName}\n\nCadangan Piped: ${second.message?.lineSequence()?.firstOrNull { it.isNotBlank() }.orEmpty()}", second)
             }
         }
 

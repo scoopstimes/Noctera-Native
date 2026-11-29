@@ -109,7 +109,7 @@ fun App() {
 
     BackHandler(showNP) { showNP = false }
 
-    CompositionLocalProvider(LocalActions provides actions) {
+    CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White) {
         Box(Modifier.fillMaxSize().background(Bg)) {
             Scaffold(
                 containerColor = Bg,

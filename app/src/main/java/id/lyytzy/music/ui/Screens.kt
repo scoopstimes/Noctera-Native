@@ -294,6 +294,18 @@ fun DiagnosticsScreen() {
             ) { Text("Ambil respons") }
             OutlinedButton(onClick = { clip.setText(AnnotatedString(output)); a.toast("JSON disalin") }) { Text("Salin") }
         }
+        val lastErr by id.lyytzy.music.player.Player.lastError.collectAsState()
+        if (lastErr.isNotEmpty()) {
+            Text("Galat pemutaran terakhir", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.SemiBold)
+            SelectionContainer {
+                Text(
+                    lastErr, Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),
+                    fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Text2,
+                )
+            }
+            OutlinedButton(onClick = { clip.setText(AnnotatedString(lastErr)); a.toast("Galat disalin") }, Modifier.padding(horizontal = 16.dp)) { Text("Salin galat") }
+            Spacer(Modifier.height(16.dp))
+        }
         SelectionContainer {
             Text(
                 output, Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),

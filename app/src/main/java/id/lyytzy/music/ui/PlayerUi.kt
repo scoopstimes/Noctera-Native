@@ -120,6 +120,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize()
+            .background(Bg)
             .background(Brush.verticalGradient(listOf(tint.copy(alpha = .55f), Color(0xFF0B0B0B), Bg)))
             .statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
     ) {

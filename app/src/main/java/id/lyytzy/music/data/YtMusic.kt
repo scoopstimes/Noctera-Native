@@ -7,6 +7,7 @@ import com.metrolist.innertubex.cipher.YouTubeCipherService
 import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
+import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeLocale
@@ -118,11 +119,14 @@ object YtMusic {
     suspend fun stream(videoId: String, fresh: Boolean = false): Stream {
         prepare()
         val hints = ContentHints(wantVideo = false).withStreamCapabilities(
-            allowHls = true, allowSabr = false, allowBoundedRange = true, allowProgressive = false,
+            allowHls = true, allowSabr = false, allowBoundedRange = true, allowProgressive = true,
         )
         val excluded = if (fresh) lastProfile[videoId]?.let { setOf(it) } ?: emptySet() else emptySet()
-        val s = extractor.extract(videoId = videoId, hints = hints, excludedClients = excluded, audioQuality = AudioQuality.AUTO)
-            ?: error("Tidak ada aliran audio yang bisa diputar untuk lagu ini.")
+        val s = try {
+            extractor.extract(videoId = videoId, hints = hints, excludedClients = excluded, audioQuality = AudioQuality.AUTO)
+        } catch (e: StreamResolveException) {
+            throw RuntimeException(describe(e), e)
+        } ?: error("Tidak ada aliran audio yang bisa diputar untuk lagu ini.")
         lastProfile[videoId] = s.profileId
         val chunk = run {
             val limit = s.rangeChunkSizeBytes.coerceIn(1L, 1_048_576L)
@@ -134,6 +138,17 @@ object YtMusic {
             headers = s.headers, contentLength = s.contentLengthBytes, bitrate = s.bitrate,
             mimeType = s.mimeType, chunkBytes = chunk, client = s.clientName,
         )
+    }
+
+    /** Pesan galat lengkap: alasan, rantai penyebab, dan percobaan per klien (untuk Diagnostik). */
+    private fun describe(e: StreamResolveException): String {
+        val causes = generateSequence(e.cause) { it.cause }.take(4).joinToString("\n") { "  ↳ ${it::class.simpleName}: ${it.message}" }
+        val attempts = e.diagnostics?.attempts?.joinToString("\n") { "  • $it" }.orEmpty()
+        return buildString {
+            append("InnerTube ${e.reason}: ${e.message}")
+            if (causes.isNotEmpty()) append("\n").append(causes)
+            if (attempts.isNotEmpty()) append("\nPercobaan klien:\n").append(attempts.take(1500))
+        }
     }
 
     // ---------- Parser generik ----------

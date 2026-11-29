@@ -134,9 +134,15 @@ object Player {
         }
     }
 
+    private val _lastError = MutableStateFlow("")
+    /** Galat pemutaran terakhir secara lengkap (dilihat di Diagnostik). */
+    val lastError: StateFlow<String> = _lastError.asStateFlow()
+
     private fun fail(msg: String) {
-        _state.update { it.copy(failed = true, loading = false, playing = false, message = msg) }
-        _toasts.tryEmit(msg)
+        _lastError.value = msg
+        val short = msg.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(140)
+        _state.update { it.copy(failed = true, loading = false, playing = false, message = short) }
+        _toasts.tryEmit("$short — detail ada di Diagnostik")
     }
 
     // ---------- Pemutaran ----------
