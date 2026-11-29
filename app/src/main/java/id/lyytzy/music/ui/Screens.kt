@@ -276,6 +276,14 @@ fun DiagnosticsScreen() {
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current + 24.dp)) {
         PageHead("Diagnostik API", "Lihat JSON asli dari server. Salin hasilnya bila ada data yang tidak tampil.")
+        val playCalls by id.lyytzy.music.player.Player.playDuringCallsFlow.collectAsState()
+        Row(Modifier.fillMaxWidth().padding(horizontal = PadX).padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Tetap putar saat telepon", fontWeight = FontWeight.Medium)
+                Text("Abaikan audio focus: lagu tetap bunyi di atas suara telepon.", color = Text2, fontSize = 13.sp)
+            }
+            Switch(playCalls, { id.lyytzy.music.player.Player.setPlayDuringCalls(it) })
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("search", "song", "album", "artist", "playlist").forEach { Chip(it, it == ep) { ep = it } }
         }

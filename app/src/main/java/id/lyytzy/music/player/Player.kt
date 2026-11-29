@@ -81,6 +81,19 @@ object Player {
     val exoPlayer: ExoPlayer get() = exo0 ?: error("Player.init belum dipanggil")
     private val exo get() = exoPlayer
 
+    private val mediaAttrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+
+    private val _playDuringCalls = MutableStateFlow(true)
+    /** true = abaikan audio focus: lagu tetap berbunyi saat telepon/aplikasi lain memakai audio. */
+    val playDuringCallsFlow: StateFlow<Boolean> = _playDuringCalls.asStateFlow()
+    private val playDuringCalls get() = _playDuringCalls.value
+
+    fun setPlayDuringCalls(on: Boolean) {
+        _playDuringCalls.value = on
+        prefs.edit().putBoolean("playDuringCalls", on).apply()
+        exo0?.setAudioAttributes(mediaAttrs, !on)
+    }
+
     private var job: Job? = null
     private var retried = false
     private var lastCounted = ""
@@ -89,12 +102,11 @@ object Player {
         if (exo0 != null) return
         app = context.applicationContext
         prefs = app.getSharedPreferences("lyytzy", Context.MODE_PRIVATE)
+        _playDuringCalls.value = prefs.getBoolean("playDuringCalls", true)
         val http = DefaultHttpDataSource.Factory().setUserAgent(UA).setAllowCrossProtocolRedirects(true)
         exo0 = ExoPlayer.Builder(app)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http)))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true,
-            )
+            .setAudioAttributes(mediaAttrs, !playDuringCalls)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build().also { it.addListener(listener) }
