@@ -13,7 +13,10 @@ import com.metrolist.innertubex.models.YouTubeClient
 import com.metrolist.innertubex.models.YouTubeLocale
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.statement.bodyAsText
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -26,7 +29,11 @@ import java.util.Locale
  * bukan dari teks, sehingga tidak bergantung pada bahasa.
  */
 object YtMusic {
-    private val http by lazy { HttpClient(OkHttp) }
+    private val http by lazy {
+        HttpClient(OkHttp) {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; isLenient = true }) }
+        }
+    }
     private val innerTube by lazy { InnerTube(http) }
     private val extractor by lazy {
         val store = RemotePlayerConfigStore(httpClient = http, repository = PlayerConfigRepository.disabled())
