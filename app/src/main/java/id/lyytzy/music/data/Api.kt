@@ -48,7 +48,24 @@ object Api {
 
     /** [fresh] = ambil ulang (URL lama kedaluwarsa/ditolak); klien yang gagal dihindari. */
     suspend fun stream(videoId: String, fresh: Boolean = false): Stream =
-        primaryOrFallback({ YtMusic.stream(videoId, fresh) }, { PipedApi.stream(videoId, fresh) })
+        primaryOrFallback(
+            { YtMusic.stream(videoId, fresh) },
+            {
+                try {
+                    InnerTuneApi.stream(videoId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    try {
+                        PipedApi.stream(videoId, fresh)
+                    } catch (p: CancellationException) {
+                        throw p
+                    } catch (p: Exception) {
+                        throw RuntimeException("${e.message}\n\nPiped: ${p.message?.lineSequence()?.firstOrNull { it.isNotBlank() }.orEmpty()}", p)
+                    }
+                }
+            },
+        )
 
     suspend fun inspect(endpoint: String, value: String, entity: String): Pair<String, String> =
         PipedApi.inspect(endpoint, value, entity)
