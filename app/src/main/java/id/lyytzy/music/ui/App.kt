@@ -3,8 +3,33 @@ package id.lyytzy.music.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import id.lyytzy.music.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -45,8 +70,10 @@ private data class NavTab(val route: String, val match: String, val label: Strin
 fun App() {
     val ctx = LocalContext.current
     val nav = rememberNavController()
-    val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var toastText by remember { mutableStateOf("") }
+    var toastOn by remember { mutableStateOf(false) }
+    var toastJob by remember { mutableStateOf<Job?>(null) }
     val ps by Player.state.collectAsState()
 
     var showNP by remember { mutableStateOf(false) }
@@ -57,11 +84,16 @@ fun App() {
     var nameReq by remember { mutableStateOf<NameReq?>(null) }
     var confirmReq by remember { mutableStateOf<ConfirmReq?>(null) }
 
-    fun toast(msg: String) { scope.launch { snack.currentSnackbarData?.dismiss(); snack.showSnackbar(msg) } }
+    fun toast(msg: String) {
+        toastText = msg; toastOn = true
+        toastJob?.cancel()
+        toastJob = scope.launch { delay(2800); toastOn = false }
+    }
     LaunchedEffect(Unit) { Player.toasts.collect { toast(it) } }
 
     fun go(route: String) {
         showNP = false
+        StaggerSeen.keys.clear()
         nav.navigate(route) { launchSingleTop = true }
     }
 
@@ -94,10 +126,10 @@ fun App() {
 
     val tabs = remember {
         listOf(
-            NavTab("home", "home", "Home", Icons.Rounded.Home),
-            NavTab("explore/Pop", "explore", "Explore", Icons.Rounded.Explore),
-            NavTab("search", "search", "Search", Icons.Rounded.Search),
-            NavTab("library/playlists", "library", "Library", Icons.Rounded.LibraryMusic),
+            NavTab("home", "home", "Home", Ico.Home),
+            NavTab("explore/Pop", "explore", "Explore", Ico.Explore),
+            NavTab("search", "search", "Search", Ico.Search),
+            NavTab("library/playlists", "library", "Library", Ico.Library),
         )
     }
     val entry by nav.currentBackStackEntryAsState()
@@ -109,44 +141,21 @@ fun App() {
 
     BackHandler(showNP) { showNP = false }
 
-    CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White) {
-        Box(Modifier.fillMaxSize().background(Bg)) {
-            Scaffold(
-                containerColor = Bg,
-                snackbarHost = { SnackbarHost(snack, Modifier.padding(bottom = if (ps.current != null) 72.dp else 0.dp)) },
-                topBar = {
-                    val sub = route.startsWith("detail") || route.startsWith("mine") || route in setOf("discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
-                    if (sub) TopAppBar(
-                        title = {},
-                        navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali") } },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg),
-                    )
-                },
-                bottomBar = {
-                    Column(Modifier.background(Bg)) {
-                        MiniPlayer { showNP = true }
-                        NavigationBar(containerColor = Surface1) {
-                            tabs.forEach { t ->
-                                NavigationBarItem(
-                                    selected = selected == t.match,
-                                    onClick = {
-                                        nav.navigate(t.route) {
-                                            popUpTo("home") { saveState = true }
-                                            launchSingleTop = true; restoreState = true
-                                        }
-                                    },
-                                    icon = { Icon(t.icon, t.label) }, label = { Text(t.label) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color(0xFF0A0A0A), selectedTextColor = Color.White,
-                                        indicatorColor = Color.White, unselectedIconColor = Text2, unselectedTextColor = Text2,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                },
-            ) { pad ->
-                NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
+    val density = LocalDensity.current
+    var barsHeight by remember { mutableStateOf(0.dp) }
+    val subPage = route.startsWith("detail") || route.startsWith("mine") || route in setOf("discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
+
+    CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White, LocalBottomInset provides barsHeight) {
+        Box(Modifier.fillMaxSize().ambient()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                TopBar(showBack = subPage, showSearch = !route.startsWith("search"), onBack = { nav.popBackStack() }, onHome = { go("home") }, onSearch = { go("search") })
+                NavHost(
+                    nav, startDestination = "home", modifier = Modifier.weight(1f),
+                    enterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } } },
+                    exitTransition = { fadeOut(tween(150)) },
+                    popEnterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } } },
+                    popExitTransition = { fadeOut(tween(150)) },
+                ) {
                     composable("home") { HomeScreen() }
                     composable("explore/{mood}", listOf(navArgument("mood") { type = NavType.StringType })) {
                         ExploreScreen(it.arguments?.getString("mood") ?: "Pop")
@@ -167,14 +176,40 @@ fun App() {
                 }
             }
 
+            // Mini player + tab bar melayang (kaca), seperti di web.
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp).padding(bottom = 8.dp)
+                    .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
+            ) {
+                MiniPlayer { showNP = true }
+                TabBar(tabs, selected) { t ->
+                    StaggerSeen.keys.clear()
+                    nav.navigate(t.route) {
+                        popUpTo("home") { saveState = true }
+                        launchSingleTop = true; restoreState = true
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 showNP && ps.current != null, Modifier.fillMaxSize(),
-                enter = slideInVertically { it }, exit = slideOutVertically { it },
+                enter = slideInVertically(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(220)),
             ) {
                 NowPlaying(onClose = { showNP = false }, onQueue = { showQueue = true }, onLyrics = { showLyrics = true })
             }
-            // Snackbar harus terlihat di atas layar Sedang Diputar.
-            if (showNP) SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+
+            // Toast pil terang di atas, turun dengan pegas (.toast di web).
+            AnimatedVisibility(
+                toastOn, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp, start = 16.dp, end = 16.dp),
+                enter = slideInVertically(spring(dampingRatio = .6f, stiffness = Spring.StiffnessMediumLow)) { -it * 2 } + scaleIn(initialScale = .9f) + fadeIn(),
+                exit = slideOutVertically(tween(250)) { -it * 2 } + fadeOut(tween(200)),
+            ) {
+                Text(
+                    toastText, color = Ink, fontWeight = FontWeight.Medium, fontSize = 14.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xF2F5F5F5)).padding(horizontal = 20.dp, vertical = 11.dp),
+                )
+            }
         }
 
         if (showQueue) QueueSheet { showQueue = false }
@@ -193,6 +228,63 @@ fun App() {
                 confirmButton = { TextButton(onClick = { r.run(); confirmReq = null }) { Text(r.label) } },
                 dismissButton = { TextButton(onClick = { confirmReq = null }) { Text("Batal") } },
             )
+        }
+    }
+}
+
+val LocalBottomInset = compositionLocalOf { 0.dp }
+
+/** Padding bawah daftar: ruang untuk mini player dan tab bar yang melayang. */
+@Composable
+fun bottomPad(extra: androidx.compose.ui.unit.Dp = 24.dp) = PaddingValues(bottom = LocalBottomInset.current + extra)
+
+@Composable
+private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, onHome: () -> Unit, onSearch: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(.2f to Color(0xFF0C0C0C), 1f to Color.Transparent)).padding(horizontal = PadX).padding(top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showBack) IconBtn(Ico.Back, "Kembali", Modifier.padding(end = 4.dp), onClick = onBack)
+        Row(Modifier.weight(1f).pressable(.97f, .97f, onClick = onHome), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.ic_logo), null, Modifier.size(40.dp))
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("LYYT’ZY", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 19.sp)
+                Text("Music", fontSize = 13.sp, fontWeight = FontWeight.Light, color = Text2, lineHeight = 13.sp)
+            }
+        }
+        if (showSearch) Box(
+            Modifier.size(44.dp).liquid(CircleShape).pressable(.9f, .9f, onClick = onSearch),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Ico.Search, "Cari", Modifier.size(20.dp), tint = Text2) }
+    }
+}
+
+/** Tab bar kaca dengan pil indikator yang meluncur memakai pegas (.tabbar + .nav__pill). */
+@Composable
+private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    val idx = tabs.indexOfFirst { it.match == selected }
+    BoxWithConstraints(Modifier.fillMaxWidth().liquid(shape).padding(5.dp)) {
+        val itemW = maxWidth / tabs.size
+        val x by animateDpAsState(itemW * idx.coerceAtLeast(0), spring(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow), label = "pill")
+        val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
+        Box(
+            Modifier.offset(x = x).width(itemW).height(52.dp).graphicsLayer { this.alpha = alpha }
+                .clip(RoundedCornerShape(20.dp))
+                .background(Brush.linearGradient(listOf(Color(0x2BFFFFFF), Color(0x0DFFFFFF)), start = Offset.Zero, end = Offset.Infinite)),
+        )
+        Row(Modifier.fillMaxWidth()) {
+            tabs.forEachIndexed { n, t ->
+                val color by animateColorAsState(if (n == idx) Color.White else Text2, label = "tabC")
+                Column(
+                    Modifier.weight(1f).height(52.dp).pressable(.9f, .9f) { onSelect(t) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(t.icon, t.label, Modifier.size(20.dp), tint = color)
+                    Text(t.label, fontSize = 11.sp, color = color, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
         }
     }
 }

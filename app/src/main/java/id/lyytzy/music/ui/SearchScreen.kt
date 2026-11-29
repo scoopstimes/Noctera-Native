@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -55,33 +56,38 @@ fun SearchScreen() {
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query, onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().padding(16.dp).focusRequester(focus),
-            singleLine = true, placeholder = { Text("Lagu, album, artis, playlist") },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Hapus teks") } },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PadX, vertical = 12.dp).focusRequester(focus),
+            singleLine = true, placeholder = { Text("Lagu, album, artis, playlist", color = Text2) },
+            leadingIcon = { Icon(Ico.Search, null, Modifier.size(20.dp)) },
+            trailingIcon = { if (query.isNotEmpty()) IconBtn(Ico.Close, "Hapus teks") { query = "" } },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(0x59000000), unfocusedContainerColor = Color(0x59000000),
+                focusedBorderColor = Color(0x80FFFFFF), unfocusedBorderColor = Line, cursorColor = Color.White,
+                focusedLeadingIconColor = Color.White, unfocusedLeadingIconColor = Text2,
+            ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { commit(query); kb?.hide() }),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(99.dp),
         )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
             items(Filters) { (k, l) -> Chip(l, k == filter) { filter = k } }
         }
         Spacer(Modifier.height(8.dp))
 
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
             if (q.length < 2) {
                 item {
                     if (lib.searches.isNotEmpty()) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Row(Modifier.padding(horizontal = PadX, vertical = 8.dp)) {
                             Text("Riwayat pencarian", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             TextButton(onClick = { Library.forgetSearches() }) { Text("Hapus riwayat", color = Text2) }
                         }
-                        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(Modifier.padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             lib.searches.forEach { s -> Chip(s, false) { query = s; commit(s) } }
                         }
                     }
-                    Text("Coba cari", Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp), style = MaterialTheme.typography.titleSmall)
-                    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Coba cari", Modifier.padding(PadX, 20.dp, PadX, 8.dp), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(Modifier.padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Tries.forEach { s -> Chip(s, false) { query = s; commit(s) } }
                     }
                 }
@@ -95,7 +101,7 @@ fun SearchScreen() {
                         val list = r.getOrThrow()
                         TrackList(list)
                     }
-                    else -> item { CardGrid(r.getOrThrow()) }
+                    else -> item { CardGrid(r.getOrThrow(), if (filter == "artist") 3 else 2) }
                 }
             }
         }

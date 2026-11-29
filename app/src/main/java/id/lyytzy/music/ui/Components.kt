@@ -1,35 +1,50 @@
 package id.lyytzy.music.ui
 
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import id.lyytzy.music.data.Item
 import id.lyytzy.music.player.Player
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Jarak tepi halaman (--gap di web untuk lebar ponsel). */
+val PadX = 18.dp
 
 // ---------- Format ----------
 fun fmtTime(sec: Float): String {
@@ -78,92 +93,189 @@ fun artCandidates(src: String, size: Int, videoId: String): List<String> {
     return if (src.isEmpty()) emptyList() else listOf(src)
 }
 
+private val ArtPlaceholder = Brush.radialGradient(
+    0f to Color(0xFF4A4A4A), .55f to Color(0xFF1B1B1B), 1f to Color(0xFF0E0E0E),
+    center = Offset(160f, 90f), radius = 700f,
+)
+
 @Composable
 fun Art(
     item: Item, size: Int, modifier: Modifier = Modifier,
-    shape: Shape = if (item.type == "artist") CircleShape else RoundedCornerShape(14.dp),
+    shape: Shape = if (item.type == "artist") CircleShape else RoundedCornerShape(16.dp),
 ) = Art(item.art, item.vid, size, modifier, shape)
 
+/** Cover dengan latar radial, muncul perlahan (fade 250 ms), dan garis tepi tipis seperti `.art` di web. */
 @Composable
-fun Art(src: String, videoId: String, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(14.dp)) {
+fun Art(src: String, videoId: String, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(16.dp)) {
+    val ctx = LocalContext.current
     val candidates = remember(src, videoId, size) { artCandidates(src, size, videoId) }
     var idx by remember(candidates) { mutableIntStateOf(0) }
-    Box(modifier.clip(shape).background(Surface2)) {
+    Box(modifier.clip(shape).background(ArtPlaceholder).border(1.dp, Color(0x17FFFFFF), shape)) {
         if (idx < candidates.size) {
             AsyncImage(
-                model = candidates[idx], contentDescription = null, contentScale = ContentScale.Crop,
+                model = remember(candidates[idx]) { ImageRequest.Builder(ctx).data(candidates[idx]).crossfade(250).build() },
+                contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(), onError = { idx++ },
             )
         }
     }
 }
 
+// ---------- Tombol & ikon ----------
+@Composable
+fun Ic(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 20.dp, tint: Color = LocalContentColorCompat()) {
+    Icon(icon, null, modifier.size(size), tint = tint)
+}
+
+@Composable
+private fun LocalContentColorCompat(): Color = androidx.compose.material3.LocalContentColor.current
+
+/** Tombol utama putih (.btn) atau kaca (.btn--ghost). */
+@Composable
+fun LyButton(
+    label: String, modifier: Modifier = Modifier, icon: ImageVector? = null, ghost: Boolean = false,
+    enabled: Boolean = true, onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(99.dp)
+    val fg = if (ghost) Color.White else Ink
+    Row(
+        modifier.heightIn(min = 44.dp)
+            .then(if (ghost) Modifier.liquid(shape) else Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD6D6D6)))))
+            .pressable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 22.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+    ) {
+        if (icon != null) Ic(icon, size = 17.dp, tint = fg)
+        Text(label, color = if (enabled) fg else fg.copy(alpha = .5f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
+
+/** Tombol ikon bulat (.icon-btn); [glass] menambah latar kaca (.glass-btn). */
+@Composable
+fun IconBtn(
+    icon: ImageVector, desc: String, modifier: Modifier = Modifier, size: Dp = 40.dp, iconSize: Dp = 20.dp,
+    tint: Color = Color.White, glass: Boolean = false, onClick: () -> Unit,
+) {
+    Box(
+        modifier.size(size).then(if (glass) Modifier.clip(CircleShape).background(Glass).border(1.dp, Line, CircleShape) else Modifier)
+            .pressable(scaleX = .85f, scaleY = .85f, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, desc, Modifier.size(iconSize), tint = tint) }
+}
+
 // ---------- Baris & kartu ----------
 @Composable
-fun TrackRow(item: Item, current: Boolean, number: Int? = null, onClick: () -> Unit, onMore: () -> Unit) {
+fun TrackRow(item: Item, current: Boolean, number: Int? = null, index: Int = 0, onClick: () -> Unit, onMore: () -> Unit) {
+    val playing = Player.state.collectAsState().value.playing
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(if (current) Color(0x1FFFFFFF) else Color.Transparent)
-            .clickable(onClick = onClick).padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().staggerIn(index, "t${item.key}").clip(shape)
+            .then(
+                if (current) Modifier.background(Brush.horizontalGradient(listOf(Color(0x21FFFFFF), Color(0x06FFFFFF)))) else Modifier,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (number != null) Text("$number", Modifier.width(36.dp), color = Text2, textAlign = TextAlign.Center)
-        else Art(item.art, item.vid, 160, Modifier.size(52.dp), RoundedCornerShape(10.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-            Text(item.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, style = MaterialTheme.typography.bodySmall)
-        }
-        if (item.duration > 0) Text(fmtTime(item.duration), color = Text2, style = MaterialTheme.typography.bodySmall)
-        IconButton(onClick = onMore) { Icon(Icons.Rounded.MoreVert, "Opsi untuk ${item.title}", tint = Text2) }
-    }
-}
-
-@Composable
-fun ItemCard(item: Item, modifier: Modifier = Modifier.width(150.dp), onClick: () -> Unit, onMore: (() -> Unit)? = null) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)) {
-        Art(item, 300, Modifier.fillMaxWidth().aspectRatio(1f))
-        Spacer(Modifier.height(8.dp))
-        val center = item.type == "artist"
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).pressable(.98f, .98f, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (number != null) Text("$number", Modifier.width(30.dp), color = Muted, textAlign = TextAlign.Center, style = TextStyle(fontFeatureSettings = "tnum"))
+            else Art(item.art, item.vid, 160, Modifier.size(48.dp), RoundedCornerShape(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium,
-                    textAlign = if (center) TextAlign.Center else TextAlign.Start, modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    item.artist.ifEmpty { mapOf("album" to "Album", "artist" to "Artis", "playlist" to "Playlist")[item.type] ?: "Lagu" },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, style = MaterialTheme.typography.bodySmall,
-                    textAlign = if (center) TextAlign.Center else TextAlign.Start, modifier = Modifier.fillMaxWidth(),
-                )
+                Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                Text(item.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, fontSize = 13.sp)
             }
-            if (onMore != null && !center) {
-                IconButton(onClick = onMore, Modifier.size(32.dp)) { Icon(Icons.Rounded.MoreVert, "Opsi", Modifier.size(18.dp), tint = Text2) }
-            }
+            Spacer(Modifier.width(8.dp))
+            if (current) { EqBars(playing); Spacer(Modifier.width(8.dp)) }
+            if (item.duration > 0) Text(fmtTime(item.duration), color = Text2, fontSize = 13.sp, style = TextStyle(fontFeatureSettings = "tnum"))
         }
+        IconBtn(Ico.More, "Opsi untuk ${item.title}", tint = Color.White, onClick = onMore)
     }
 }
 
 @Composable
-fun Rail(items: List<Item>, cardWidth: Dp = 150.dp) {
+fun ItemCard(item: Item, modifier: Modifier = Modifier.width(138.dp), index: Int = 0, onClick: () -> Unit, onMore: (() -> Unit)? = null) {
+    val artist = item.type == "artist"
+    Column(modifier.staggerIn(index, "c${item.type}${item.key}")) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).pressable(onClick = onClick)) {
+            Art(item, 300, Modifier.fillMaxSize())
+            if (onMore != null && !artist) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(34.dp).clip(CircleShape).background(Color(0xD90E0E0E))
+                        .pressable(scaleX = .85f, scaleY = .85f, onClick = onMore),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Ico.More, "Opsi untuk ${item.title}", Modifier.size(20.dp), tint = Color.White) }
+            }
+        }
+        val align = if (artist) TextAlign.Center else TextAlign.Start
+        Text(
+            item.title, Modifier.fillMaxWidth().padding(top = 11.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            fontWeight = FontWeight.Medium, textAlign = align,
+        )
+        Text(
+            item.artist.ifEmpty { mapOf("album" to "Album", "artist" to "Artis", "playlist" to "Playlist")[item.type] ?: "Lagu" },
+            Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, fontSize = 13.5.sp, textAlign = align,
+        )
+    }
+}
+
+@Composable
+fun Rail(items: List<Item>, cardWidth: Dp = 138.dp) {
     val a = LocalActions.current
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
-        items(items) { i ->
-            ItemCard(i, Modifier.width(cardWidth), onClick = { a.openItem(i) }, onMore = { a.menu(i, null) })
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(start = PadX, end = PadX, top = 8.dp, bottom = 12.dp)) {
+        items(items.size) { n ->
+            val i = items[n]
+            ItemCard(i, Modifier.width(cardWidth), n, onClick = { a.openItem(i) }, onMore = { a.menu(i, null) })
         }
     }
 }
 
-/** Grid dua kolom sederhana (aman di dalam LazyColumn). */
+/** Grid kartu: 2 kolom (3 untuk artis), jarak 22/14 seperti .grid di web mobile. */
 @Composable
-fun CardGrid(items: List<Item>) {
+fun CardGrid(items: List<Item>, columns: Int = 2) {
     val a = LocalActions.current
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        items.chunked(2).forEach { row ->
+    Column(Modifier.padding(horizontal = PadX), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        items.chunked(columns).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                row.forEach { i -> ItemCard(i, Modifier.weight(1f), onClick = { a.openItem(i) }, onMore = { a.menu(i, null) }) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                row.forEachIndexed { c, i -> ItemCard(i, Modifier.weight(1f), r * columns + c, onClick = { a.openItem(i) }, onMore = { a.menu(i, null) }) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/** Mosaik playlist (.mosaic): ubin 160dp, ubin ke-4 selebar baris. */
+@Composable
+fun Mosaic(items: List<Item>) {
+    val a = LocalActions.current
+    val list = items.take(7)
+    // Urutan seperti grid "dense": [0,1] [2,4] [3 penuh] [5,6]
+    val rows: List<List<Int>> = listOf(listOf(0, 1), listOf(2, 4), listOf(3), listOf(5, 6))
+    Column(Modifier.padding(horizontal = PadX), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        var k = 0
+        rows.forEach { r ->
+            val cells = r.filter { it < list.size }
+            if (cells.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                cells.forEach { idx ->
+                    val i = list[idx]
+                    Tile(i, Modifier.weight(1f).height(160.dp).staggerIn(k++, "m${i.key}"), onClick = { a.openItem(i) })
+                }
+                if (cells.size == 1 && r.size == 2) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tile(i: Item, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(modifier.clip(shape).pressable(onClick = onClick)) {
+        Art(i, 300, Modifier.fillMaxSize(), shape)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.35f to Color.Transparent, 1f to Color(0xE0000000))))
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+            Text(i.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+            Text(i.artist.ifEmpty { "Playlist" }, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFCCCCCC), fontSize = 13.5.sp)
         }
     }
 }
@@ -172,72 +284,86 @@ fun CardGrid(items: List<Item>) {
 fun TrackList(items: List<Item>, numbered: Boolean = false, playlistId: String? = null) {
     val a = LocalActions.current
     val cur = Player.state.collectAsState().value.current
-    Column(Modifier.padding(horizontal = 8.dp)) {
+    Column(Modifier.padding(horizontal = PadX - 8.dp)) {
         items.forEachIndexed { n, s ->
-            TrackRow(s, current = cur?.key == s.key, number = if (numbered) n + 1 else null,
+            TrackRow(s, current = cur?.key == s.key, number = if (numbered) n + 1 else null, index = n,
                 onClick = { a.playList(items, n) }, onMore = { a.menu(s, playlistId) })
         }
     }
 }
 
+/** Judul bagian (.block__head) dengan jarak atas 34dp. */
 @Composable
 fun SectionHeader(title: String, onAll: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
-        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (onAll != null) TextButton(onClick = onAll) { Text("Lihat semua", color = Text2) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = PadX).padding(top = 34.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
+        Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp)
+        if (onAll != null) Text("Lihat semua", Modifier.pressable(onClick = onAll).padding(start = 12.dp), color = Text2, fontSize = 14.sp)
     }
 }
 
 @Composable
 fun PageHead(title: String, note: String = "") {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        if (note.isNotEmpty()) Text(note, color = Text2, modifier = Modifier.padding(top = 4.dp))
+    Column(Modifier.padding(horizontal = PadX).padding(top = 12.dp, bottom = 18.dp).staggerIn(0)) {
+        Text(title, fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.9).sp)
+        if (note.isNotEmpty()) Text(note, color = Text2, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
+/** Kotak status (.state): garis putus-putus, sudut besar. */
 @Composable
 fun StateBox(title: String, message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-        Text(message, color = Text2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall)
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = PadX).clip(shape).background(Surface)
+            .drawBehind {
+                drawRoundRect(
+                    Line, size = Size(size.width, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx()),
+                    style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
+                )
+            }
+            .padding(horizontal = 22.dp, vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(message, color = Text2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(14.dp))
-            OutlinedButton(onClick = onAction) { Text(actionLabel) }
+            Spacer(Modifier.height(18.dp))
+            LyButton(actionLabel, onClick = onAction)
         }
     }
 }
 
+/** Chip filter (.chip): terpilih = putih solid. */
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected, onClick = onClick, label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Color.White, selectedLabelColor = Color(0xFF0A0A0A),
-            containerColor = Surface2, labelColor = Color.White,
-        ),
-        border = null,
+    val bg by animateColorAsState(if (selected) Hi else Surface, label = "chipBg")
+    val fg by animateColorAsState(if (selected) Ink else Color.White, label = "chipFg")
+    val shape = RoundedCornerShape(99.dp)
+    Text(
+        label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+        modifier = Modifier.clip(shape).background(bg).border(1.dp, Line, shape)
+            .pressable(.92f, .92f, onClick = onClick).padding(horizontal = 17.dp, vertical = 8.dp),
     )
 }
 
 // ---------- Skeleton & loader ----------
 @Composable
 fun SkeletonRail() {
-    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        repeat(3) { Box(Modifier.size(150.dp).clip(RoundedCornerShape(14.dp)).background(Surface2)) }
+    Row(Modifier.padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        repeat(3) { Box(Modifier.width(138.dp).aspectRatio(3f / 4f).skeleton()) }
     }
 }
 
 @Composable
 fun SkeletonRows(n: Int = 5) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        repeat(n) { Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(Surface2)) }
+    Column(Modifier.padding(horizontal = PadX), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(n) { Box(Modifier.fillMaxWidth().height(62.dp).skeleton()) }
     }
 }
 
 @Composable
 fun SkeletonHero() {
-    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)).background(Surface2))
+    Box(Modifier.padding(horizontal = PadX).fillMaxWidth().height(300.dp).skeleton(RoundedCornerShape(36.dp)))
 }
 
 /** Muat data async dengan skeleton, galat, dan tombol coba lagi. */

@@ -1,6 +1,29 @@
 package id.lyytzy.music.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -40,37 +63,45 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val White = Color.White
-private val Ink = Color(0xFF0A0A0A)
 
 // ---------- Mini player ----------
 @Composable
 fun MiniPlayer(onExpand: () -> Unit) {
     val s by Player.state.collectAsState()
     val p by Player.progress.collectAsState()
-    val t = s.current ?: return
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp)).background(Surface3).clickable(onClick = onExpand),
+    var last by remember { mutableStateOf<Item?>(null) }
+    s.current?.let { last = it }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    AnimatedVisibility(
+        s.current != null,
+        enter = slideInVertically(spring(dampingRatio = .65f, stiffness = Spring.StiffnessMediumLow)) { with(density) { 28.dp.roundToPx() } } + fadeIn() + scaleIn(initialScale = .96f),
+        exit = slideOutVertically { with(density) { 28.dp.roundToPx() } } + fadeOut(),
     ) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(t, 160, Modifier.size(46.dp), RoundedCornerShape(10.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                Text(
-                    if (s.failed) s.message.ifEmpty { "Gagal diputar" } else if (s.loading) "Memuat…" else t.artist,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, style = MaterialTheme.typography.bodySmall,
-                )
+        val t = last ?: return@AnimatedVisibility
+        val shape = RoundedCornerShape(19.dp)
+        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).liquid(shape, Color(0x26FFFFFF)).pressable(.98f, .98f, onClick = onExpand)) {
+            Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Art(t, 160, Modifier.size(48.dp), RoundedCornerShape(10.dp))
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (s.failed) s.message.ifEmpty { "Gagal diputar" } else if (s.loading) "Memuat…" else t.artist,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFEDEDED), fontSize = 13.sp,
+                    )
+                }
+                Box(Modifier.size(44.dp).pressable(.85f, .85f) { Player.toggle() }, contentAlignment = Alignment.Center) {
+                    if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(22.dp), color = White, strokeWidth = 2.dp)
+                    else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(24.dp))
+                }
+                IconBtn(Ico.Next, "Berikutnya", size = 44.dp, iconSize = 24.dp) { Player.next() }
             }
-            IconButton(onClick = { Player.toggle() }) {
-                Icon(if (s.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (s.playing) "Jeda" else "Putar", Modifier.size(30.dp))
-            }
-            IconButton(onClick = { Player.next() }) { Icon(Icons.Rounded.SkipNext, "Berikutnya") }
+            val frac = if (p.duration > 0) (p.position / p.duration).coerceIn(0f, 1f) else 0f
+            Box(
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp).fillMaxWidth().height(2.dp)
+                    .graphicsLayer { scaleX = frac; transformOrigin = TransformOrigin(0f, .5f) }.background(White),
+            )
         }
-        LinearProgressIndicator(
-            progress = { if (p.duration > 0) (p.position / p.duration).coerceIn(0f, 1f) else 0f },
-            modifier = Modifier.fillMaxWidth().height(2.dp), color = White, trackColor = Color.Transparent,
-        )
     }
 }
 
@@ -119,78 +150,131 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
     val frac = if (dur > 0) (p.position / dur).coerceIn(0f, 1f) else 0f
 
     Column(
-        Modifier.fillMaxSize()
-            .background(Bg)
-            .background(Brush.verticalGradient(listOf(tint.copy(alpha = .55f), Color(0xFF0B0B0B), Bg)))
-            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().background(Color(0xFF09090B)).aurora(tint, s.playing)
+            .background(Brush.verticalGradient(.15f to Color.Transparent, .65f to Color(0x5C050507), 1f to Color(0xD9050507)))
+            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Perkecil", Modifier.size(30.dp)) }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("SEDANG DIPUTAR", style = MaterialTheme.typography.labelSmall, color = Text2, letterSpacing = 1.5.sp)
-                Text("LYYT’ZY Music", style = MaterialTheme.typography.bodySmall)
+        // Kepala: perkecil | konteks | bagikan
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp).staggerIn(0), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(Ico.Down, "Perkecil", onClick = onClose)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.width(44.dp).height(5.dp).clip(CircleShape).background(Color(0x4DFFFFFF)))
+                Text("SEDANG DIPUTAR", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, color = Text2)
+                Text("LYYT’ZY Music", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tint)
             }
-            IconButton(onClick = { a.share(t) }) { Icon(Icons.Rounded.Share, "Bagikan lagu") }
+            IconBtn(Ico.Share, "Bagikan lagu") { a.share(t) }
         }
-        Spacer(Modifier.height(16.dp))
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Art(t, 900, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(24.dp))
+
+        // Panggung cover: mengecil saat jeda, melayang pelan saat memutar.
+        val scale by animateFloatAsState(if (s.playing) 1f else .9f, spring(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow), label = "artScale")
+        val float = rememberInfiniteTransition(label = "float")
+        val fy by float.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "fy")
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+            val artShape = RoundedCornerShape(22.dp)
+            Art(
+                t, 900,
+                Modifier.widthIn(max = 500.dp).fillMaxWidth().aspectRatio(1f)
+                    .graphicsLayer {
+                        val f = if (s.playing) fy else 0f
+                        translationY = -9.dp.toPx() * f
+                        rotationZ = (-.35f + .7f * f) * (if (s.playing) 1f else 0f)
+                        val sc = scale * (1f + .012f * f)
+                        scaleX = sc; scaleY = sc
+                    }
+                    .shadow(36.dp, artShape, ambientColor = tint, spotColor = tint.copy(alpha = .7f)),
+                artShape,
+            )
         }
-        Spacer(Modifier.height(20.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(t.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    t.artist, color = Text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = if (t.artistId.isNotEmpty()) Modifier.clickable { onClose(); a.navigate(Routes.detail("artist", t.artistId)) } else Modifier,
-                )
+
+        // Judul + favorit
+        Row(Modifier.fillMaxWidth().staggerIn(1), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(
+                t, Modifier.weight(1f), contentKey = { it.key },
+                transitionSpec = { (fadeIn(tween(300)) + slideInVertically(spring(dampingRatio = .7f)) { it / 3 }) togetherWith fadeOut(tween(120)) },
+                label = "meta",
+            ) { tt ->
+                Column {
+                    Text(tt.title, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.4).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        tt.artist, color = Color(0xFFEDEDED), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp).then(
+                            if (tt.artistId.isNotEmpty()) Modifier.pressable(.96f, .96f) { onClose(); a.navigate(Routes.detail("artist", tt.artistId)) } else Modifier,
+                        ),
+                    )
+                }
             }
-            IconButton(onClick = { a.toast(if (Library.toggle(t)) "Ditambahkan ke Favorites" else "Dihapus dari Favorites") }) {
-                Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favorit", tint = if (fav) White else Text2)
-            }
+            val pop by animateFloatAsState(if (fav) 1f else 0f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium), label = "pop")
+            IconBtn(
+                if (fav) Ico.HeartFill else Ico.Heart, "Favorit", Modifier.graphicsLayer { val k = 1f + .25f * pop; scaleX = k; scaleY = k },
+                tint = if (fav) White else Text2,
+            ) { a.toast(if (Library.toggle(t)) "Ditambahkan ke Favorites" else "Dihapus dari Favorites") }
         }
         if (s.failed || s.loading) {
             Text(
                 if (s.failed) s.message.ifEmpty { "Audio gagal dimuat." } else "Memuat audio…",
-                color = Text2, style = MaterialTheme.typography.bodySmall,
+                color = Text2, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
             )
         }
-        Slider(
-            value = drag ?: frac, onValueChange = { drag = it },
-            onValueChangeFinished = { drag?.let { Player.seekTo(it * dur) }; drag = null },
-            enabled = dur > 0,
-            colors = SliderDefaults.colors(thumbColor = White, activeTrackColor = White, inactiveTrackColor = Color(0x33FFFFFF)),
-        )
-        Row(Modifier.fillMaxWidth()) {
-            Text(fmtTime(drag?.let { it * dur } ?: p.position), style = MaterialTheme.typography.bodySmall, color = Text2)
-            Spacer(Modifier.weight(1f))
-            Text(fmtTime(dur), style = MaterialTheme.typography.bodySmall, color = Text2)
-        }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { Player.toggleShuffle() }) { Icon(Icons.Rounded.Shuffle, "Acak", tint = if (s.shuffle) White else Muted) }
-            IconButton(onClick = { Player.prev() }, Modifier.size(52.dp)) { Icon(Icons.Rounded.SkipPrevious, "Sebelumnya", Modifier.size(36.dp)) }
-            FilledIconButton(
-                onClick = { Player.toggle() }, Modifier.size(68.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(containerColor = White, contentColor = Ink),
-            ) {
-                if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(28.dp), color = Ink, strokeWidth = 3.dp)
-                else Icon(if (s.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (s.playing) "Jeda" else "Putar", Modifier.size(38.dp))
-            }
-            IconButton(onClick = { Player.next() }, Modifier.size(52.dp)) { Icon(Icons.Rounded.SkipNext, "Berikutnya", Modifier.size(36.dp)) }
-            IconButton(onClick = { Player.cycleRepeat() }) {
-                Icon(
-                    if (s.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                    "Ulangi: ${when (s.repeat) { Repeat.OFF -> "mati"; Repeat.ALL -> "semua"; Repeat.ONE -> "satu lagu" }}",
-                    tint = if (s.repeat != Repeat.OFF) White else Muted,
+        val badges = listOf(t.album, t.genre, if (t.duration > 0) fmtTime(t.duration) else "").filter { it.isNotEmpty() }
+        if (badges.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp).staggerIn(2), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            badges.forEach { b ->
+                Text(
+                    b, fontSize = 10.sp, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(tint.copy(alpha = .08f)).border(1.dp, tint.copy(alpha = .25f), RoundedCornerShape(99.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onLyrics) { Icon(Icons.Rounded.Subject, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Lirik") }
-            OutlinedButton(onClick = onQueue) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Antrean") }
+
+        // Progres
+        Column(Modifier.padding(top = 6.dp).staggerIn(3)) {
+            Slider(
+                value = drag ?: frac, onValueChange = { drag = it },
+                onValueChangeFinished = { drag?.let { Player.seekTo(it * dur) }; drag = null },
+                enabled = dur > 0,
+                colors = SliderDefaults.colors(thumbColor = White, activeTrackColor = White, inactiveTrackColor = Color(0x38FFFFFF)),
+            )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = Text2, style = TextStyle(fontFeatureSettings = "tnum"))
+                Spacer(Modifier.weight(1f))
+                Text(fmtTime(dur), fontSize = 12.sp, color = Text2, style = TextStyle(fontFeatureSettings = "tnum"))
+            }
+        }
+
+        // Kontrol
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).staggerIn(4), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(50.dp).clip(CircleShape).background(if (s.shuffle) Color(0x1FFFFFFF) else Color.Transparent).pressable(.85f, .85f) { Player.toggleShuffle() },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ico.Shuffle, "Acak", Modifier.size(25.dp), tint = if (s.shuffle) White else Text2) }
+            IconBtn(Ico.Prev, "Sebelumnya", size = 50.dp, iconSize = 25.dp) { Player.prev() }
+            Box(
+                Modifier.size(72.dp).shadow(18.dp, CircleShape, ambientColor = tint, spotColor = tint.copy(alpha = .6f)).clip(CircleShape).background(White)
+                    .pressable(.92f, .92f) { Player.toggle() },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(30.dp), color = Ink, strokeWidth = 3.dp)
+                else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(30.dp), tint = Ink)
+            }
+            IconBtn(Ico.Next, "Berikutnya", size = 50.dp, iconSize = 25.dp) { Player.next() }
+            Box(
+                Modifier.size(50.dp).clip(CircleShape).background(if (s.repeat != Repeat.OFF) Color(0x1FFFFFFF) else Color.Transparent).pressable(.85f, .85f) { Player.cycleRepeat() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Ico.Repeat, "Ulangi: ${when (s.repeat) { Repeat.OFF -> "mati"; Repeat.ALL -> "semua"; Repeat.ONE -> "satu lagu" }}",
+                    Modifier.size(25.dp), tint = if (s.repeat != Repeat.OFF) White else Text2,
+                )
+                if (s.repeat == Repeat.ONE) Text("1", Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Kaki
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LyButton("Lirik", icon = Ico.Lyrics, ghost = true, onClick = onLyrics)
+            LyButton("Antrean", icon = Ico.Queue, ghost = true, onClick = onQueue)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { a.menu(t, null) }) { Icon(Icons.Rounded.MoreVert, "Opsi lagu") }
-            IconButton(onClick = { if (t.id.isNotEmpty()) { onClose(); a.navigate(Routes.detail("song", t.id)) } }) { Icon(Icons.Rounded.Info, "Detail lagu") }
+            IconBtn(Ico.More, "Opsi lagu", size = 40.dp, glass = true) { a.menu(t, null) }
+            IconBtn(Ico.Info, "Detail lagu", size = 40.dp, glass = true) { if (t.id.isNotEmpty()) { onClose(); a.navigate(Routes.detail("song", t.id)) } }
         }
     }
 }
@@ -258,14 +342,16 @@ fun LyricsSheet(onDismiss: () -> Unit) {
                 LaunchedEffect(active) { if (active >= 0) list.animateScrollToItem((active - 2).coerceAtLeast(0)) }
                 LazyColumn(Modifier.heightIn(max = 560.dp), state = list, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
                     itemsIndexed(lyr.lines) { n, line ->
+                        val on = !lyr.synced || n == active
+                        val c by animateColorAsState(if (on) White else Color(0xFF777777), tween(350), label = "lyc")
+                        val dx by animateDpAsState(if (lyr.synced && n == active) 5.dp else 0.dp, spring(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow), label = "lyx")
                         Text(
                             line.text,
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            Modifier.fillMaxWidth().offset(x = dx).clip(RoundedCornerShape(16.dp))
                                 .then(if (lyr.synced) Modifier.clickable { line.time?.let { Player.seekTo(it) } } else Modifier)
-                                .padding(vertical = 8.dp),
-                            fontSize = if (lyr.synced) 22.sp else 17.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (!lyr.synced || n == active) White else Muted,
-                            textAlign = TextAlign.Start,
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                            fontSize = if (lyr.synced) 22.sp else 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
+                            color = c, textAlign = TextAlign.Start,
                         )
                     }
                     item { Text("Lirik oleh LRCLIB", Modifier.padding(top = 16.dp), color = Muted, style = MaterialTheme.typography.bodySmall) }

@@ -1,7 +1,7 @@
 package id.lyytzy.music.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -52,10 +56,10 @@ private fun greeting(): String {
 fun HomeScreen() {
     val a = LocalActions.current
     val lib by Library.data.collectAsState()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
         item { PageHead(greeting()) }
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
                 items(listOf("Discover" to "discover", "Albums" to "albums", "Artists" to "artists", "Playlists" to "playlists", "Diagnostik API" to "diagnostik")) { (l, r) ->
                     Chip(l, false) { a.navigate(r) }
                 }
@@ -72,7 +76,7 @@ fun HomeScreen() {
         }
         item {
             SectionHeader("Album") { a.navigate("albums") }
-            Load(Seeds.albums, loader = { Api.search(Seeds.albums, "album", 12) }) { Rail(it) }
+            Load(Seeds.albums, loader = { Api.search(Seeds.albums, "album", 12) }) { CardGrid(it.take(6)) }
         }
         item {
             SectionHeader("Artis") { a.navigate("artists") }
@@ -80,7 +84,7 @@ fun HomeScreen() {
         }
         item {
             SectionHeader("Playlist") { a.navigate("playlists") }
-            Load(Seeds.playlists, loader = { Api.search(Seeds.playlists, "playlist", 10) }) { Rail(it) }
+            Load(Seeds.playlists, loader = { Api.search(Seeds.playlists, "playlist", 10) }) { Mosaic(it) }
         }
     }
 }
@@ -89,22 +93,34 @@ fun HomeScreen() {
 private fun Hero(items: List<Item>) {
     val a = LocalActions.current
     val t = items.firstOrNull() ?: return
+    val shape = RoundedCornerShape(30.dp)
     Box(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF2A2A2A), Color(0xFF111111))))
-            .clickable { a.playList(items, 0) },
+        Modifier.padding(horizontal = PadX).fillMaxWidth().staggerIn(1).clip(shape)
+            .background(Brush.linearGradient(0f to Color(0xFF1D1D1D), .7f to Color(0xFF0B0B0B), start = Offset.Zero, end = Offset(900f, 700f)))
+            .border(1.dp, Line, shape)
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(Color(0x47FFFFFF), Color.Transparent), center = Offset(size.width * .5f, size.height * .28f), radius = size.width * .55f))
+            },
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(t, 600, Modifier.size(120.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(t.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(t.artist, color = Text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { a.playList(items, 0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
-                ) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Putar") }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Art(t, 600, Modifier.fillMaxWidth(.72f).widthIn(max = 250.dp).aspectRatio(1f).pressable(.97f, .97f) { a.playList(items, 0) }, RoundedCornerShape(22.dp))
+            Spacer(Modifier.height(22.dp))
+            Text(
+                t.title, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(
+                    brush = Brush.linearGradient(listOf(Color.White, Color(0xFF9A9A9A)), start = Offset.Zero, end = Offset(300f, 500f)),
+                    fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp,
+                ),
+            )
+            Text(t.artist, Modifier.padding(top = 8.dp), color = Color(0xFFD0D0D0), fontSize = 17.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
+            if (t.description.isNotEmpty()) Text(
+                t.description, Modifier.padding(top = 12.dp), color = Text2, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            )
+            Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LyButton("Putar", icon = Ico.Play) { a.playList(items, 0) }
+                LyButton("Explore", icon = Ico.Explore, ghost = true) {
+                    if (t.albumId.isNotEmpty()) a.navigate(Routes.detail("album", t.albumId)) else a.navigate(Routes.explore("Pop"))
+                }
             }
         }
     }
@@ -114,10 +130,10 @@ private fun Hero(items: List<Item>) {
 @Composable
 fun ExploreScreen(mood: String) {
     val a = LocalActions.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
         item { PageHead("Explore", "Pilih suasana atau genre.") }
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
                 items(Moods) { m -> Chip(m, m == mood) { a.navigate(Routes.explore(m)) } }
             }
         }
@@ -133,20 +149,22 @@ fun ExploreScreen(mood: String) {
 }
 
 @Composable
-fun DiscoverScreen() = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+fun DiscoverScreen() = LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
     item { PageHead("Discover", "Playlist, artis, dan album untuk dijelajahi.") }
-    item { SectionHeader("Playlist akustik"); Load("d1", loader = { Api.search("acoustic", "playlist", 10) }) { Rail(it) } }
+    item { SectionHeader("Playlist akustik"); Load("d1", loader = { Api.search("acoustic", "playlist", 10) }) { Mosaic(it) } }
     item { SectionHeader("Artis indie"); Load("d2", loader = { Api.search("indie", "artist", 12) }) { Rail(it) } }
-    item { SectionHeader("Album jazz"); Load("d3", loader = { Api.search("jazz", "album", 12) }) { Rail(it) } }
+    item { SectionHeader("Album jazz"); Load("d3", loader = { Api.search("jazz", "album", 12) }) { CardGrid(it) } }
 }
 
 @Composable
-fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
     item { PageHead(title) }
     seeds.forEach { seed ->
         item {
             SectionHeader("Hasil untuk “$seed”")
-            Load("$type$seed", { SkeletonRail() }, { Api.search(seed, type, 18) }) { CardGrid(it) }
+            Load("$type$seed", { SkeletonRail() }, { Api.search(seed, type, 18) }) {
+                if (type == "playlist" && seed == seeds.first()) Mosaic(it) else CardGrid(it, if (type == "artist") 3 else 2)
+            }
         }
     }
 }
@@ -157,10 +175,10 @@ fun LibraryScreen(tab: String) {
     val a = LocalActions.current
     val lib by Library.data.collectAsState()
     val tabs = listOf("playlists" to "Playlist saya", "albums" to "Album", "artists" to "Artis", "saved" to "Playlist tersimpan")
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
         item { PageHead("Your Library", "Tersimpan di perangkat ini.") }
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
                 items(tabs) { (k, l) -> Chip(l, k == tab) { a.navigate("library/$k") } }
                 item { Chip("Lagu favorit", false) { a.navigate("favorites") } }
                 item { Chip("Terakhir diputar", false) { a.navigate("recent") } }
@@ -173,23 +191,19 @@ fun LibraryScreen(tab: String) {
             "saved" -> item { if (lib.playlist.isEmpty()) StateBox("Belum ada playlist tersimpan", "Simpan playlist dari halamannya.") else CardGrid(lib.playlist) }
             else -> {
                 item {
-                    Button(
-                        onClick = { a.askName("Playlist baru", "Buat playlist", "") { Library.createPlaylist(it) } },
-                        Modifier.padding(horizontal = 16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
-                    ) { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Buat playlist") }
+                    LyButton("Buat playlist", Modifier.padding(horizontal = PadX), icon = Ico.Plus) { a.askName("Playlist baru", "Buat playlist", "") { Library.createPlaylist(it) } }
                     Spacer(Modifier.height(16.dp))
                 }
                 if (lib.custom.isEmpty()) item { StateBox("Belum ada playlist", "Buat playlist, lalu tambahkan lagu lewat menu tiga titik.") }
                 else items(lib.custom.chunked(2)) { row ->
-                    Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(Modifier.padding(horizontal = PadX).padding(bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         row.forEach { p ->
                             val cover = p.tracks.firstOrNull()
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { a.navigate(Routes.mine(p.id)) }) {
+                            Column(Modifier.weight(1f).pressable { a.navigate(Routes.mine(p.id)) }) {
                                 if (cover != null) Art(cover, 300, Modifier.fillMaxWidth().aspectRatio(1f))
-                                else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Surface2))
-                                Text(p.name, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                                Text("${p.tracks.size} lagu", color = Text2, style = MaterialTheme.typography.bodySmall)
+                                else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(Surface2).border(1.dp, Line, RoundedCornerShape(16.dp)))
+                                Text(p.name, Modifier.padding(top = 11.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                Text("${p.tracks.size} lagu", color = Text2, fontSize = 13.5.sp)
                             }
                         }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -203,7 +217,7 @@ fun LibraryScreen(tab: String) {
 @Composable
 fun SongListScreen(title: String, list: List<Item>, emptyTitle: String, emptyMsg: String) {
     val a = LocalActions.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
         item { PageHead(title) }
         if (list.isEmpty()) item { StateBox(emptyTitle, emptyMsg, "Cari lagu") { a.openSearch() } }
         else {
@@ -217,10 +231,7 @@ fun SongListScreen(title: String, list: List<Item>, emptyTitle: String, emptyMsg
 
 @Composable
 fun PlayAllButton(label: String = "Putar semua", onClick: () -> Unit) {
-    Button(
-        onClick = onClick, Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
-    ) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label) }
+    LyButton(label, Modifier.padding(horizontal = PadX, vertical = 8.dp), icon = Ico.Play, onClick = onClick)
 }
 
 @Composable
@@ -235,18 +246,15 @@ fun MineScreen(id: String) {
     val lib by Library.data.collectAsState()
     val p = lib.custom.firstOrNull { it.id == id }
     if (p == null) { PageHead("Playlist tidak ditemukan"); return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
         item { PageHead(p.name, "${p.tracks.size} lagu") }
         item {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (p.tracks.isNotEmpty()) Button(
-                    onClick = { a.playList(p.tracks, 0) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
-                ) { Text("Putar") }
-                OutlinedButton(onClick = { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }) { Text("Ganti nama") }
-                OutlinedButton(onClick = {
+            Row(Modifier.padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (p.tracks.isNotEmpty()) LyButton("Putar", icon = Ico.Play) { a.playList(p.tracks, 0) }
+                LyButton("Ganti nama", ghost = true) { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }
+                LyButton("Hapus", ghost = true) {
                     a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari perangkat ini.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
-                }) { Text("Hapus") }
+                }
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -266,49 +274,45 @@ fun DiagnosticsScreen() {
     var value by remember { mutableStateOf("the weeknd") }
     var output by remember { mutableStateOf("Belum ada respons.") }
     var busy by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current + 24.dp)) {
         PageHead("Diagnostik API", "Lihat JSON asli dari server. Salin hasilnya bila ada data yang tidak tampil.")
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("search", "song", "album", "artist", "playlist").forEach { Chip(it, it == ep) { ep = it } }
         }
         if (ep == "search") Row(Modifier.horizontalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("song", "album", "artist", "playlist").forEach { Chip("entity: $it", it == entity) { entity = it } }
         }
         OutlinedTextField(
-            value, { value = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
+            value, { value = it }, Modifier.fillMaxWidth().padding(horizontal = PadX), singleLine = true,
             label = { Text("Kata kunci atau ID") },
         )
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                enabled = !busy && value.isNotBlank(),
-                onClick = {
-                    busy = true; output = "Memuat…"
-                    scope.launch {
-                        output = try { Api.inspect(ep, value.trim(), entity).let { (base, json) -> "$base\n\n$json" } }
-                        catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                        catch (e: Exception) { e.message ?: "Gagal" }
-                        busy = false
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
-            ) { Text("Ambil respons") }
-            OutlinedButton(onClick = { clip.setText(AnnotatedString(output)); a.toast("JSON disalin") }) { Text("Salin") }
+            LyButton("Ambil respons", enabled = !busy && value.isNotBlank(), onClick = {
+                busy = true; output = "Memuat…"
+                scope.launch {
+                    output = try { Api.inspect(ep, value.trim(), entity).let { (base, json) -> "$base\n\n$json" } }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { e.message ?: "Gagal" }
+                    busy = false
+                }
+            })
+            LyButton("Salin", ghost = true) { clip.setText(AnnotatedString(output)); a.toast("JSON disalin") }
         }
         val lastErr by id.lyytzy.music.player.Player.lastError.collectAsState()
         if (lastErr.isNotEmpty()) {
-            Text("Galat pemutaran terakhir", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.SemiBold)
+            Text("Galat pemutaran terakhir", Modifier.padding(horizontal = PadX), fontWeight = FontWeight.SemiBold)
             SelectionContainer {
                 Text(
                     lastErr, Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),
                     fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Text2,
                 )
             }
-            OutlinedButton(onClick = { clip.setText(AnnotatedString(lastErr)); a.toast("Galat disalin") }, Modifier.padding(horizontal = 16.dp)) { Text("Salin galat") }
+            LyButton("Salin galat", Modifier.padding(horizontal = PadX), ghost = true) { clip.setText(AnnotatedString(lastErr)); a.toast("Galat disalin") }
             Spacer(Modifier.height(16.dp))
         }
         SelectionContainer {
             Text(
-                output, Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),
+                output, Modifier.padding(horizontal = PadX).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),
                 fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Text2,
             )
         }

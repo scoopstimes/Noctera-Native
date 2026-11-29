@@ -49,3 +49,7 @@ membangun APK dan menyimpannya di tab Actions → Artifacts.
 - Slider volume internal dihapus; pakai tombol volume HP.
 - Server Piped publik sering mati; app merotasi 4 server. Untuk stabil, host instans sendiri.
 - Font Outfit belum disertakan (pakai font sistem). APK release ditandatangani debug key — buat keystore sendiri untuk rilis.
+
+## Font
+
+Antarmuka memakai font **Outfit** (SIL Open Font License 1.1, lihat `OFL-Outfit.txt`), disertakan di `app/src/main/res/font/outfit.ttf`.
