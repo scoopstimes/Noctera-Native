@@ -60,6 +60,7 @@ import id.lyytzy.music.player.Player
 import id.lyytzy.music.player.Repeat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val White = Color.White
@@ -78,10 +79,10 @@ fun MiniPlayer(onExpand: () -> Unit) {
         exit = slideOutVertically { with(density) { 28.dp.roundToPx() } } + fadeOut(),
     ) {
         val t = last ?: return@AnimatedVisibility
-        val shape = RoundedCornerShape(19.dp)
+        val shape = RoundedCornerShape(50)
         Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).liquid(shape, Color(0x26FFFFFF)).pressable(.98f, .98f, onClick = onExpand)) {
-            Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Art(t, 160, Modifier.size(48.dp), RoundedCornerShape(10.dp))
+            Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Art(t, 160, Modifier.size(50.dp).spinning(s.playing), CircleShape)
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
                     Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
@@ -98,7 +99,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
             }
             val frac = if (p.duration > 0) (p.position / p.duration).coerceIn(0f, 1f) else 0f
             Box(
-                Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp).fillMaxWidth().height(2.dp)
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 30.dp).fillMaxWidth().height(2.dp)
                     .graphicsLayer { scaleX = frac; transformOrigin = TransformOrigin(0f, .5f) }.background(White),
             )
         }
@@ -203,6 +204,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
                     )
                 }
             }
+            IconBtn(Ico.More, "Opsi lagu", glass = true, size = 40.dp, modifier = Modifier.padding(end = 6.dp)) { a.menu(t, null) }
             val pop by animateFloatAsState(if (fav) 1f else 0f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium), label = "pop")
             IconBtn(
                 if (fav) Ico.HeartFill else Ico.Heart, "Favorit", Modifier.graphicsLayer { val k = 1f + .25f * pop; scaleX = k; scaleY = k },
@@ -227,11 +229,18 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
 
         // Progres
         Column(Modifier.padding(top = 6.dp).staggerIn(3)) {
+            val sliderColors = SliderDefaults.colors(thumbColor = White, activeTrackColor = White, inactiveTrackColor = Color(0x38FFFFFF))
             Slider(
                 value = drag ?: frac, onValueChange = { drag = it },
                 onValueChangeFinished = { drag?.let { Player.seekTo(it * dur) }; drag = null },
-                enabled = dur > 0,
-                colors = SliderDefaults.colors(thumbColor = White, activeTrackColor = White, inactiveTrackColor = Color(0x38FFFFFF)),
+                enabled = dur > 0, colors = sliderColors,
+                thumb = { Box(Modifier.size(14.dp).shadow(6.dp, CircleShape, spotColor = Color.White).background(White, CircleShape)) },
+                track = { st ->
+                    SliderDefaults.Track(
+                        st, Modifier.height(5.dp), colors = sliderColors, enabled = dur > 0,
+                        thumbTrackGapSize = 0.dp, trackInsideCornerSize = 0.dp, drawStopIndicator = null,
+                    )
+                },
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                 Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = Text2, style = TextStyle(fontFeatureSettings = "tnum"))
@@ -268,14 +277,42 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             }
         }
 
-        // Kaki
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            LyButton("Lirik", icon = Ico.Lyrics, ghost = true, onClick = onLyrics)
-            LyButton("Antrean", icon = Ico.Queue, ghost = true, onClick = onQueue)
-            Spacer(Modifier.weight(1f))
-            IconBtn(Ico.More, "Opsi lagu", size = 40.dp, glass = true) { a.menu(t, null) }
-            IconBtn(Ico.Info, "Detail lagu", size = 40.dp, glass = true) { if (t.id.isNotEmpty()) { onClose(); a.navigate(Routes.detail("song", t.id)) } }
+        // Kaki: waktu tidur (kiri) | lirik (tengah) | antrean (kanan)
+        var showSleep by remember { mutableStateOf(false) }
+        val sleepEnd by Player.sleepEnd.collectAsState()
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(sleepEnd) { while (sleepEnd > 0) { now = System.currentTimeMillis(); delay(15_000) } }
+        val left = ((sleepEnd - now) / 60_000L + 1).coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            LyButton(if (sleepEnd > 0) "$left mnt" else "Tidur", icon = Ico.Moon, ghost = true, hPad = 16.dp, gap = 6.dp) { showSleep = true }
+            LyButton("Lirik", icon = Ico.Lyrics, ghost = true, hPad = 16.dp, gap = 6.dp, onClick = onLyrics)
+            LyButton("Antrean", icon = Ico.Queue, ghost = true, hPad = 16.dp, gap = 6.dp, onClick = onQueue)
         }
+        if (showSleep) SleepSheet(sleepEnd > 0) { showSleep = false }
+    }
+}
+
+// ---------- Waktu tidur ----------
+@Composable
+private fun SleepSheet(active: Boolean, onDismiss: () -> Unit) {
+    val a = LocalActions.current
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF161616)) {
+        Text("Waktu tidur", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Pemutaran dijeda otomatis setelah waktu yang dipilih.", Modifier.padding(horizontal = 20.dp), color = Text2, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        listOf(15, 30, 45, 60, 90, 120).forEach { m ->
+            Row(
+                Modifier.fillMaxWidth().pressable(.98f, .98f) {
+                    Player.setSleep(m); a.toast("Waktu tidur: $m menit"); onDismiss()
+                }.padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Icon(Ico.Moon, null, Modifier.size(20.dp), tint = Text2); Spacer(Modifier.width(16.dp)); Text(if (m >= 60 && m % 60 == 0) "${m / 60} jam" else "$m menit") }
+        }
+        if (active) Row(
+            Modifier.fillMaxWidth().pressable(.98f, .98f) { Player.setSleep(0); a.toast("Waktu tidur dimatikan"); onDismiss() }.padding(horizontal = 24.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Icon(Ico.Close, null, Modifier.size(20.dp), tint = Text2); Spacer(Modifier.width(16.dp)); Text("Matikan waktu tidur") }
+        Spacer(Modifier.height(24.dp))
     }
 }
 

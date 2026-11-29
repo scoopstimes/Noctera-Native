@@ -49,4 +49,5 @@ object Ico {
     val Check: ImageVector by lazy { make("check", "M 5 12.5 l 4.5 4.5 L 19 7.5", false) }
     val Lyrics: ImageVector by lazy { make("lyrics", "M 5 5 h 14 M 5 9 h 9 M 5 13 h 14 M 5 17 h 8 M 17 8 v 7.5 a 2.5 2.5 0 1 1 -2 -2.45", false) }
     val Info: ImageVector by lazy { make("info", "M 12 3 a 9 9 0 1 0 0 18 9 9 0 0 0 0 -18 z  M 12 11 v 6 M 12 7 h .01", false) }
+    val Moon: ImageVector by lazy { make("moon", "M 21 12.79 A 9 9 0 1 1 11.21 3 A 7 7 0 0 0 21 12.79 z", false) }
 }

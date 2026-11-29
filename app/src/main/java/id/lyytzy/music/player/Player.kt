@@ -94,6 +94,25 @@ object Player {
         exo0?.setAudioAttributes(mediaAttrs, !on)
     }
 
+    private val _sleepEnd = MutableStateFlow(0L)
+    /** Waktu (epoch ms) pemutaran akan dijeda oleh waktu tidur; 0 = tidak aktif. */
+    val sleepEnd: StateFlow<Long> = _sleepEnd.asStateFlow()
+    private var sleepJob: Job? = null
+
+    /** Atur waktu tidur: jeda otomatis setelah [minutes] menit; 0 mematikan. */
+    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) { _sleepEnd.value = 0L; return }
+        val ms = minutes * 60_000L
+        _sleepEnd.value = System.currentTimeMillis() + ms
+        sleepJob = scope.launch {
+            delay(ms)
+            exo0?.pause()
+            _sleepEnd.value = 0L
+            _toasts.tryEmit("Waktu tidur selesai, pemutaran dijeda")
+        }
+    }
+
     private var job: Job? = null
     private var retried = false
     private var lastCounted = ""

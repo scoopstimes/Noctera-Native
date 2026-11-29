@@ -23,8 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -156,4 +159,20 @@ fun Modifier.aurora(color: Color, moving: Boolean): Modifier {
             ),
         )
     }
+}
+
+/** Berputar pelan seperti piringan hitam saat [playing]; berhenti di sudut terakhir saat jeda. */
+@Composable
+fun Modifier.spinning(playing: Boolean, secondsPerTurn: Float = 14f): Modifier {
+    var angle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        if (!playing) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            angle = (angle + (now - last) / 1_000_000_000f * 360f / secondsPerTurn) % 360f
+            last = now
+        }
+    }
+    return this.graphicsLayer { rotationZ = angle }
 }

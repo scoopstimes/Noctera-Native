@@ -134,7 +134,7 @@ private fun LocalContentColorCompat(): Color = androidx.compose.material3.LocalC
 @Composable
 fun LyButton(
     label: String, modifier: Modifier = Modifier, icon: ImageVector? = null, ghost: Boolean = false,
-    enabled: Boolean = true, onClick: () -> Unit,
+    enabled: Boolean = true, hPad: Dp = 22.dp, gap: Dp = 9.dp, onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(99.dp)
     val fg = if (ghost) Color.White else Ink
@@ -142,8 +142,8 @@ fun LyButton(
         modifier.heightIn(min = 44.dp)
             .then(if (ghost) Modifier.liquid(shape) else Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD6D6D6)))))
             .pressable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = hPad),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Ic(icon, size = 17.dp, tint = fg)
         Text(label, color = if (enabled) fg else fg.copy(alpha = .5f), fontWeight = FontWeight.SemiBold, maxLines = 1)

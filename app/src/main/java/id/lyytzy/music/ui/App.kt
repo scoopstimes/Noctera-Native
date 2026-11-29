@@ -6,12 +6,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
@@ -210,6 +213,7 @@ fun App() {
                     modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xF2F5F5F5)).padding(horizontal = 20.dp, vertical = 11.dp),
                 )
             }
+            Splash()
         }
 
         if (showQueue) QueueSheet { showQueue = false }
@@ -228,6 +232,49 @@ fun App() {
                 confirmButton = { TextButton(onClick = { r.run(); confirmReq = null }) { Text(r.label) } },
                 dismissButton = { TextButton(onClick = { confirmReq = null }) { Text("Batal") } },
             )
+        }
+    }
+}
+
+/** Splash animasi saat aplikasi dibuka: logo memantul masuk, cincin berdenyut, nama muncul lalu layar memudar. */
+private object SplashState { var done = false }
+
+@Composable
+private fun Splash() {
+    var visible by remember { mutableStateOf(!SplashState.done) }
+    LaunchedEffect(Unit) {
+        if (SplashState.done) return@LaunchedEffect
+        delay(1900)
+        SplashState.done = true
+        visible = false
+    }
+    AnimatedVisibility(visible, Modifier.fillMaxSize(), exit = fadeOut(tween(500)) + scaleOut(tween(500), targetScale = 1.08f)) {
+        val logo = remember { androidx.compose.animation.core.Animatable(0f) }
+        val text = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(Unit) {
+            logo.animateTo(1f, spring(dampingRatio = .5f, stiffness = Spring.StiffnessLow))
+        }
+        LaunchedEffect(Unit) { delay(450); text.animateTo(1f, tween(700)) }
+        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "splashPulse")
+        val ring by pulse.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1400)), label = "ring")
+        Box(Modifier.fillMaxSize().background(Bg).ambient(), contentAlignment = Alignment.Center) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(150.dp).graphicsLayer { val k = .75f + .6f * ring; scaleX = k; scaleY = k; alpha = (1f - ring) * .35f * logo.value }
+                        .border(2.dp, Color.White, CircleShape),
+                )
+                Image(
+                    painterResource(R.drawable.ic_logo), null,
+                    Modifier.size(112.dp).graphicsLayer { val k = .5f + .5f * logo.value; scaleX = k; scaleY = k; alpha = logo.value.coerceIn(0f, 1f); rotationZ = (1f - logo.value) * -25f },
+                )
+            }
+            Column(
+                Modifier.align(Alignment.Center).padding(top = 230.dp).graphicsLayer { alpha = text.value; translationY = (1f - text.value) * 24.dp.toPx() },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("LYYT’ZY", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (2 + 4 * (1f - text.value)).sp)
+                Text("Music", fontSize = 15.sp, fontWeight = FontWeight.Light, color = Text2, letterSpacing = 4.sp)
+            }
         }
     }
 }

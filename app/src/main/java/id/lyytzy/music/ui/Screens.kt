@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import id.lyytzy.music.data.Api
 import id.lyytzy.music.data.Item
 import id.lyytzy.music.data.Library
+import id.lyytzy.music.player.Player
+import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -138,12 +140,64 @@ fun ExploreScreen(mood: String) {
             }
         }
         item {
-            SectionHeader("Lagu $mood")
-            Load("s$mood", { SkeletonRows() }, { Api.search(mood, "song", 20) }) { TrackList(it) }
+            Spacer(Modifier.height(18.dp))
+            Load("s$mood", { SkeletonHero() }, { Api.search(mood, "song", 24) }) { songs -> ExploreSongs(mood, songs) }
         }
         item {
-            SectionHeader("Album $mood")
+            SectionHeader("Album $mood") { a.navigate("albums") }
             Load("a$mood", loader = { Api.search(mood, "album", 12) }) { Rail(it) }
+        }
+        item {
+            SectionHeader("Artis $mood") { a.navigate("artists") }
+            Load("r$mood", loader = { Api.search(mood, "artist", 12) }) { Rail(it) }
+        }
+        item {
+            SectionHeader("Playlist $mood") { a.navigate("playlists") }
+            Load("p$mood", loader = { Api.search(mood, "playlist", 7) }) { Mosaic(it) }
+        }
+    }
+}
+
+/** Bagian lagu Explore: kartu unggulan besar, lalu lagu lain dalam kolom yang digeser ke samping. */
+@Composable
+private fun ExploreSongs(mood: String, songs: List<Item>) {
+    val a = LocalActions.current
+    val first = songs.firstOrNull() ?: return
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        Modifier.padding(horizontal = PadX).fillMaxWidth().aspectRatio(1.3f).staggerIn(0).clip(shape)
+            .pressable(.98f, .98f) { a.playList(songs, 0) },
+    ) {
+        Art(first, 600, Modifier.fillMaxSize(), shape)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.3f to Color.Transparent, 1f to Color(0xEB000000))))
+        Text(
+            mood.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(14.dp).liquid(RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp, end = 86.dp)) {
+            Text(first.title, fontSize = 24.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(first.artist, color = Color(0xFFDDDDDD), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(52.dp).clip(CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Ico.Play, "Putar", Modifier.size(24.dp), tint = Ink) }
+    }
+
+    val rest = songs.drop(1)
+    if (rest.isNotEmpty()) {
+        SectionHeader("Lagu $mood")
+        val pages = rest.chunked(4)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(horizontal = PadX - 8.dp)) {
+            items(pages.size) { pi ->
+                Column(Modifier.width(310.dp)) {
+                    pages[pi].forEachIndexed { n, song ->
+                        val idx = pi * 4 + n + 1
+                        TrackRow(song, current = Player.state.collectAsState().value.current?.key == song.key, index = pi * 2 + n,
+                            onClick = { a.playList(songs, idx) }, onMore = { a.menu(song, null) })
+                    }
+                }
+            }
         }
     }
 }
