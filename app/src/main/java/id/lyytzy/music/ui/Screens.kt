@@ -1,0 +1,304 @@
+package id.lyytzy.music.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.lyytzy.music.data.Api
+import id.lyytzy.music.data.Item
+import id.lyytzy.music.data.Library
+import kotlinx.coroutines.launch
+import java.util.Calendar
+
+/** Kata kunci penyusun beranda (katalog tidak punya endpoint "trending"). */
+private object Seeds {
+    const val hero = "the weeknd"; const val songs = "top hits"; const val albums = "taylor swift"
+    const val artists = "coldplay"; const val playlists = "chill"
+}
+
+val Moods = listOf("Pop", "Indonesia", "Hip-Hop", "R&B", "Jazz", "Rock", "K-Pop", "Klasik", "Lo-fi", "Dangdut")
+
+private fun greeting(): String {
+    val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when { h < 11 -> "Selamat pagi"; h < 15 -> "Selamat siang"; h < 18 -> "Selamat sore"; else -> "Selamat malam" }
+}
+
+// ---------- Beranda ----------
+@Composable
+fun HomeScreen() {
+    val a = LocalActions.current
+    val lib by Library.data.collectAsState()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHead(greeting()) }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                items(listOf("Discover" to "discover", "Albums" to "albums", "Artists" to "artists", "Playlists" to "playlists", "Diagnostik API" to "diagnostik")) { (l, r) ->
+                    Chip(l, false) { a.navigate(r) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        item { Load(Seeds.hero, { SkeletonHero() }, { Api.search(Seeds.hero, "song", 12) }) { Hero(it) } }
+        if (lib.recent.isNotEmpty()) {
+            item { SectionHeader("Recently Played") { a.navigate("recent") }; Rail(lib.recent.take(12)) }
+        }
+        item {
+            SectionHeader("Lagu pilihan")
+            Load(Seeds.songs, { SkeletonRows() }, { Api.search(Seeds.songs, "song", 10) }) { TrackList(it) }
+        }
+        item {
+            SectionHeader("Album") { a.navigate("albums") }
+            Load(Seeds.albums, loader = { Api.search(Seeds.albums, "album", 12) }) { Rail(it) }
+        }
+        item {
+            SectionHeader("Artis") { a.navigate("artists") }
+            Load(Seeds.artists, loader = { Api.search(Seeds.artists, "artist", 10) }) { Rail(it) }
+        }
+        item {
+            SectionHeader("Playlist") { a.navigate("playlists") }
+            Load(Seeds.playlists, loader = { Api.search(Seeds.playlists, "playlist", 10) }) { Rail(it) }
+        }
+    }
+}
+
+@Composable
+private fun Hero(items: List<Item>) {
+    val a = LocalActions.current
+    val t = items.firstOrNull() ?: return
+    Box(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF2A2A2A), Color(0xFF111111))))
+            .clickable { a.playList(items, 0) },
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Art(t, 600, Modifier.size(120.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(t.artist, color = Text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { a.playList(items, 0) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
+                ) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Putar") }
+            }
+        }
+    }
+}
+
+// ---------- Explore & Discover ----------
+@Composable
+fun ExploreScreen(mood: String) {
+    val a = LocalActions.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHead("Explore", "Pilih suasana atau genre.") }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                items(Moods) { m -> Chip(m, m == mood) { a.navigate(Routes.explore(m)) } }
+            }
+        }
+        item {
+            SectionHeader("Lagu $mood")
+            Load("s$mood", { SkeletonRows() }, { Api.search(mood, "song", 20) }) { TrackList(it) }
+        }
+        item {
+            SectionHeader("Album $mood")
+            Load("a$mood", loader = { Api.search(mood, "album", 12) }) { Rail(it) }
+        }
+    }
+}
+
+@Composable
+fun DiscoverScreen() = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    item { PageHead("Discover", "Playlist, artis, dan album untuk dijelajahi.") }
+    item { SectionHeader("Playlist akustik"); Load("d1", loader = { Api.search("acoustic", "playlist", 10) }) { Rail(it) } }
+    item { SectionHeader("Artis indie"); Load("d2", loader = { Api.search("indie", "artist", 12) }) { Rail(it) } }
+    item { SectionHeader("Album jazz"); Load("d3", loader = { Api.search("jazz", "album", 12) }) { Rail(it) } }
+}
+
+@Composable
+fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    item { PageHead(title) }
+    seeds.forEach { seed ->
+        item {
+            SectionHeader("Hasil untuk “$seed”")
+            Load("$type$seed", { SkeletonRail() }, { Api.search(seed, type, 18) }) { CardGrid(it) }
+        }
+    }
+}
+
+// ---------- Library ----------
+@Composable
+fun LibraryScreen(tab: String) {
+    val a = LocalActions.current
+    val lib by Library.data.collectAsState()
+    val tabs = listOf("playlists" to "Playlist saya", "albums" to "Album", "artists" to "Artis", "saved" to "Playlist tersimpan")
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHead("Your Library", "Tersimpan di perangkat ini.") }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                items(tabs) { (k, l) -> Chip(l, k == tab) { a.navigate("library/$k") } }
+                item { Chip("Lagu favorit", false) { a.navigate("favorites") } }
+                item { Chip("Terakhir diputar", false) { a.navigate("recent") } }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        when (tab) {
+            "albums" -> item { if (lib.album.isEmpty()) StateBox("Belum ada album", "Simpan album dari halamannya.") else CardGrid(lib.album) }
+            "artists" -> item { if (lib.artist.isEmpty()) StateBox("Belum ada artis", "Simpan artis dari halamannya.") else CardGrid(lib.artist) }
+            "saved" -> item { if (lib.playlist.isEmpty()) StateBox("Belum ada playlist tersimpan", "Simpan playlist dari halamannya.") else CardGrid(lib.playlist) }
+            else -> {
+                item {
+                    Button(
+                        onClick = { a.askName("Playlist baru", "Buat playlist", "") { Library.createPlaylist(it) } },
+                        Modifier.padding(horizontal = 16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
+                    ) { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Buat playlist") }
+                    Spacer(Modifier.height(16.dp))
+                }
+                if (lib.custom.isEmpty()) item { StateBox("Belum ada playlist", "Buat playlist, lalu tambahkan lagu lewat menu tiga titik.") }
+                else items(lib.custom.chunked(2)) { row ->
+                    Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.forEach { p ->
+                            val cover = p.tracks.firstOrNull()
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { a.navigate(Routes.mine(p.id)) }) {
+                                if (cover != null) Art(cover, 300, Modifier.fillMaxWidth().aspectRatio(1f))
+                                else Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Surface2))
+                                Text(p.name, Modifier.padding(top = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                                Text("${p.tracks.size} lagu", color = Text2, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SongListScreen(title: String, list: List<Item>, emptyTitle: String, emptyMsg: String) {
+    val a = LocalActions.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHead(title) }
+        if (list.isEmpty()) item { StateBox(emptyTitle, emptyMsg, "Cari lagu") { a.openSearch() } }
+        else {
+            item {
+                PlayAllButton { a.playList(list, 0) }
+                TrackList(list)
+            }
+        }
+    }
+}
+
+@Composable
+fun PlayAllButton(label: String = "Putar semua", onClick: () -> Unit) {
+    Button(
+        onClick = onClick, Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
+    ) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label) }
+}
+
+@Composable
+fun FavoritesScreen() { val lib by Library.data.collectAsState(); SongListScreen("Favorites", lib.song, "Belum ada favorit", "Tandai lagu lewat menu tiga titik atau ikon hati di pemutar.") }
+
+@Composable
+fun RecentScreen() { val lib by Library.data.collectAsState(); SongListScreen("Recently Played", lib.recent, "Belum ada riwayat", "Lagu yang Anda putar muncul di sini.") }
+
+@Composable
+fun MineScreen(id: String) {
+    val a = LocalActions.current
+    val lib by Library.data.collectAsState()
+    val p = lib.custom.firstOrNull { it.id == id }
+    if (p == null) { PageHead("Playlist tidak ditemukan"); return }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PageHead(p.name, "${p.tracks.size} lagu") }
+        item {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (p.tracks.isNotEmpty()) Button(
+                    onClick = { a.playList(p.tracks, 0) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
+                ) { Text("Putar") }
+                OutlinedButton(onClick = { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }) { Text("Ganti nama") }
+                OutlinedButton(onClick = {
+                    a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari perangkat ini.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
+                }) { Text("Hapus") }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        if (p.tracks.isEmpty()) item { StateBox("Playlist masih kosong", "Cari lagu, buka menu tiga titik, lalu pilih “Tambah ke playlist”.", "Cari lagu") { a.openSearch() } }
+        else item { TrackList(p.tracks, playlistId = p.id) }
+    }
+}
+
+// ---------- Diagnostik ----------
+@Composable
+fun DiagnosticsScreen() {
+    val a = LocalActions.current
+    val scope = rememberCoroutineScope()
+    val clip = LocalClipboardManager.current
+    var ep by remember { mutableStateOf("search") }
+    var entity by remember { mutableStateOf("song") }
+    var value by remember { mutableStateOf("the weeknd") }
+    var output by remember { mutableStateOf("Belum ada respons.") }
+    var busy by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        PageHead("Diagnostik API", "Lihat JSON asli dari server. Salin hasilnya bila ada data yang tidak tampil.")
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("search", "song", "album", "artist", "playlist").forEach { Chip(it, it == ep) { ep = it } }
+        }
+        if (ep == "search") Row(Modifier.horizontalScroll(rememberScrollState()).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("song", "album", "artist", "playlist").forEach { Chip("entity: $it", it == entity) { entity = it } }
+        }
+        OutlinedTextField(
+            value, { value = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
+            label = { Text("Kata kunci atau ID") },
+        )
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = !busy && value.isNotBlank(),
+                onClick = {
+                    busy = true; output = "Memuat…"
+                    scope.launch {
+                        output = try { Api.inspect(ep, value.trim(), entity).let { (base, json) -> "$base\n\n$json" } }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (e: Exception) { e.message ?: "Gagal" }
+                        busy = false
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0A0A0A)),
+            ) { Text("Ambil respons") }
+            OutlinedButton(onClick = { clip.setText(AnnotatedString(output)); a.toast("JSON disalin") }) { Text("Salin") }
+        }
+        SelectionContainer {
+            Text(
+                output, Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Surface1).padding(12.dp),
+                fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = Text2,
+            )
+        }
+    }
+}
