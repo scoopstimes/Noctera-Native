@@ -230,7 +230,7 @@ fun LibraryScreen(tab: String) {
     val lib by Library.data.collectAsState()
     val tabs = listOf("playlists" to "Playlist saya", "albums" to "Album", "artists" to "Artis", "saved" to "Playlist tersimpan")
     LazyColumn(Modifier.fillMaxSize(), contentPadding = bottomPad()) {
-        item { PageHead("Your Library", "Tersimpan di perangkat ini.") }
+        item { PageHead("Your Library", "Tersimpan di akunmu dan ikut ke perangkat mana pun.") }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
                 items(tabs) { (k, l) -> Chip(l, k == tab) { a.navigate("library/$k") } }
@@ -307,7 +307,7 @@ fun MineScreen(id: String) {
                 if (p.tracks.isNotEmpty()) LyButton("Putar", icon = Ico.Play) { a.playList(p.tracks, 0) }
                 LyButton("Ganti nama", ghost = true) { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }
                 LyButton("Hapus", ghost = true) {
-                    a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari perangkat ini.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
+                    a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari akunmu.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
                 }
             }
             Spacer(Modifier.height(12.dp))

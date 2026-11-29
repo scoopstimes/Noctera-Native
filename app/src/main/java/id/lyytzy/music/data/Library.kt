@@ -18,6 +18,9 @@ data class LibData(
     val custom: List<Playlist> = emptyList(),
     val searches: List<String> = emptyList(),
 ) {
+    fun isEmpty() = song.isEmpty() && album.isEmpty() && artist.isEmpty() && playlist.isEmpty() &&
+        recent.isEmpty() && custom.isEmpty() && searches.isEmpty()
+
     fun listOf(type: String): List<Item> = when (type) {
         "album" -> album; "artist" -> artist; "playlist" -> playlist; else -> song
     }
@@ -28,17 +31,83 @@ data class LibData(
     }
 }
 
-/** Library pribadi (favorit, riwayat, playlist). Skema JSON sama dengan versi web (`lyytzy.library.v1`). */
+private fun <T> union(a: List<T>, b: List<T>, key: (T) -> String): List<T> {
+    val seen = a.mapTo(HashSet(), key)
+    return a + b.filter { seen.add(key(it)) }
+}
+
+/** Gabungkan dua library tanpa menghilangkan apa pun: [local] didahulukan, lalu yang hanya ada di [other]. */
+private fun merge(local: LibData, other: LibData): LibData {
+    val byId = other.custom.associateBy { it.id }
+    val custom = local.custom.map { p -> byId[p.id]?.let { o -> p.copy(tracks = union(p.tracks, o.tracks) { it.key }) } ?: p } +
+        other.custom.filter { o -> local.custom.none { it.id == o.id } }
+    return LibData(
+        song = union(local.song, other.song) { it.key }, album = union(local.album, other.album) { it.key },
+        artist = union(local.artist, other.artist) { it.key }, playlist = union(local.playlist, other.playlist) { it.key },
+        recent = union(local.recent, other.recent) { it.key }.take(40),
+        custom = custom,
+        searches = union(local.searches, other.searches) { it.lowercase() }.take(8),
+    )
+}
+
+/**
+ * Library pribadi (favorit, riwayat, playlist). Skema JSON sama dengan versi web (`lyytzy.library.v1`).
+ * Tersimpan per akun di perangkat (`lyytzy.library.v1.<userId>`) dan disinkronkan ke server oleh [Sync].
+ */
 object Library {
     private const val KEY = "lyytzy.library.v1"
+    private var key = KEY
     private lateinit var prefs: SharedPreferences
+
+    /** Dipanggil setiap ada perubahan dari pengguna (bukan dari sinkronisasi). */
+    var onChange: (() -> Unit)? = null
     private val _data = MutableStateFlow(LibData())
     val data: StateFlow<LibData> = _data.asStateFlow()
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences("lyytzy", Context.MODE_PRIVATE)
-        runCatching { _data.value = decode(JSONObject(prefs.getString(KEY, "{}") ?: "{}")) }
+        _data.value = load(key)
+    }
+
+    private fun load(k: String): LibData =
+        runCatching { decode(JSONObject(prefs.getString(k, "{}") ?: "{}")) }.getOrDefault(LibData())
+
+    /**
+     * Pindah ke library milik [userId] (null = belum masuk). Dengan [adoptGuest], data lama dari sebelum ada akun
+     * digabung ke library akun lalu dihapus dari slot tamu.
+     * @return true bila ada data lama yang ikut terbawa (perlu diunggah).
+     */
+    fun bind(userId: String?, adoptGuest: Boolean = false): Boolean {
+        if (!::prefs.isInitialized) return false
+        key = if (userId == null) KEY else "$KEY.$userId"
+        var d = load(key)
+        var seeded = false
+        if (userId != null && adoptGuest) {
+            val guest = load(KEY)
+            if (!guest.isEmpty()) { d = merge(d, guest); seeded = true }
+            prefs.edit().remove(KEY).apply()
+        }
+        _data.value = d
+        if (seeded) persist()
+        return seeded
+    }
+
+    /** Hapus salinan lokal milik [userId] (saat keluar dan semuanya sudah tersinkron). */
+    fun forget(userId: String) { if (::prefs.isInitialized) prefs.edit().remove("$KEY.$userId").apply() }
+
+    fun isEmpty() = _data.value.isEmpty()
+
+    fun snapshot(): JSONObject = encode(_data.value)
+
+    /** Ganti isi dengan data dari server. */
+    fun replaceFrom(json: JSONObject) { _data.value = decode(json); persist() }
+
+    /** Gabungkan data dari server ke data lokal. */
+    fun mergeFrom(json: JSONObject) { _data.update { merge(it, decode(json)) }; persist() }
+
+    private fun persist() {
+        if (::prefs.isInitialized) prefs.edit().putString(key, encode(_data.value).toString()).apply()
     }
 
     private fun items(o: JSONObject, k: String): List<Item> =
@@ -68,7 +137,8 @@ object Library {
 
     private fun edit(block: (LibData) -> LibData) {
         _data.update(block)
-        if (::prefs.isInitialized) prefs.edit().putString(KEY, encode(_data.value).toString()).apply()
+        persist()
+        onChange?.invoke()
     }
 
     fun has(item: Item) = _data.value.listOf(item.type).any { it.key == item.key }

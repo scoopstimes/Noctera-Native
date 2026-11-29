@@ -11,7 +11,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import id.lyytzy.music.data.Auth
 import id.lyytzy.music.data.Library
+import id.lyytzy.music.data.Sync
 import id.lyytzy.music.player.PlaybackService
 import id.lyytzy.music.player.Player
 import id.lyytzy.music.ui.App
@@ -26,6 +28,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Library.init(this)
+        Auth.init(this)
+        Sync.init(this)
         Player.init(this)
 
         // Menyambung ke PlaybackService supaya Media3 menjalankannya sebagai foreground service
@@ -35,6 +39,11 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 
         setContent { LyytzyTheme { App() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Sync.refresh()   // ambil perubahan terbaru dari perangkat lain
     }
 
     override fun onDestroy() {

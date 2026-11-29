@@ -108,7 +108,8 @@ object Auth {
             throw AuthException("Supabase belum diatur. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di data/Config.kt lalu build ulang.")
         try {
             val rb = Request.Builder().url(base() + path).header("apikey", Config.SUPABASE_ANON_KEY)
-            rb.header("Authorization", "Bearer ${bearer ?: Config.SUPABASE_ANON_KEY}")
+            // Kunci publishable (sb_publishable_...) bukan JWT: hanya dikirim lewat header apikey. Authorization hanya untuk token pengguna.
+            if (bearer != null) rb.header("Authorization", "Bearer $bearer")
             headers.forEach { (k, v) -> rb.header(k, v) }
             rb.method(method, body)
             http.newCall(rb.build()).execute().use { res ->

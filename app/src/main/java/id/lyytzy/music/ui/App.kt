@@ -69,8 +69,12 @@ private class ConfirmReq(val title: String, val message: String, val label: Stri
 
 private data class NavTab(val route: String, val match: String, val label: String, val icon: ImageVector)
 
+/** Pintu masuk aplikasi: daftar/masuk dulu, baru layar utama. */
 @Composable
-fun App() {
+fun App() = AuthRoot { MainApp() }
+
+@Composable
+private fun MainApp() {
     val ctx = LocalContext.current
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -147,12 +151,12 @@ fun App() {
 
     val density = LocalDensity.current
     var barsHeight by remember { mutableStateOf(0.dp) }
-    val subPage = route.startsWith("detail") || route.startsWith("mine") || route in setOf("discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
+    val subPage = route.startsWith("detail") || route.startsWith("mine") || route in setOf("profile", "discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
 
     CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White, LocalBottomInset provides barsHeight) {
         Box(Modifier.fillMaxSize().ambient()) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                TopBar(showBack = subPage, showSearch = !route.startsWith("search"), onBack = { nav.popBackStack() }, onHome = { go("home") }, onSearch = { go("search") })
+                TopBar(showBack = subPage, showSearch = !route.startsWith("search"), onBack = { nav.popBackStack() }, onHome = { go("home") }, onSearch = { go("search") }, onProfile = { go("profile") })
                 NavHost(
                     nav, startDestination = "home", modifier = Modifier.weight(1f),
                     enterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } } },
@@ -177,6 +181,7 @@ fun App() {
                     }
                     composable("search") { SearchScreen() }
                     composable("diagnostik") { DiagnosticsScreen() }
+                    composable("profile") { ProfileScreen() }
                 }
             }
 
@@ -292,7 +297,7 @@ val LocalBottomInset = compositionLocalOf { 0.dp }
 fun bottomPad(extra: androidx.compose.ui.unit.Dp = 24.dp) = PaddingValues(bottom = LocalBottomInset.current + extra)
 
 @Composable
-private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, onHome: () -> Unit, onSearch: () -> Unit) {
+private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, onHome: () -> Unit, onSearch: () -> Unit, onProfile: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Brush.verticalGradient(.2f to Color(0xFF0C0C0C), 1f to Color.Transparent)).padding(horizontal = PadX).padding(top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -310,6 +315,8 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
             Modifier.size(44.dp).liquid(CircleShape).pressable(.9f, .9f, onClick = onSearch),
             contentAlignment = Alignment.Center,
         ) { Icon(Ico.Search, "Cari", Modifier.size(20.dp), tint = Text2) }
+        Spacer(Modifier.width(8.dp))
+        UserAvatar(44.dp, Modifier.pressable(.9f, .9f, onClick = onProfile))
     }
 }
 
