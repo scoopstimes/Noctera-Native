@@ -75,7 +75,7 @@ fun Modifier.ambient(): Modifier = this
 
 /** Efek tekan: mengecil sedikit lalu memantul kembali (.press di web). */
 fun Modifier.pressable(
-    enabled: Boolean = true, scaleX: Float = .95f, scaleY: Float = .92f, onClick: () -> Unit,
+    scaleX: Float = .95f, scaleY: Float = .92f, enabled: Boolean = true, onClick: () -> Unit,
 ): Modifier = composed {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
