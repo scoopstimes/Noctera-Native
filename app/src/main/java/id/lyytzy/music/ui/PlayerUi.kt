@@ -108,7 +108,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
 
 // ---------- Warna dominan cover ----------
 @Composable
-private fun rememberArtTint(t: Item): Color {
+fun rememberArtTint(t: Item): Color {
     val ctx = LocalContext.current
     var tint by remember { mutableStateOf(Color(0xFFCDD5FF)) }
     LaunchedEffect(t.key, t.art) {
@@ -283,10 +283,24 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         LaunchedEffect(sleepEnd) { while (sleepEnd > 0) { now = System.currentTimeMillis(); delay(15_000) } }
         val left = ((sleepEnd - now) / 60_000L + 1).coerceAtLeast(1)
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            LyButton(if (sleepEnd > 0) "$left mnt" else "Tidur", icon = Ico.Moon, ghost = true, hPad = 16.dp, gap = 6.dp) { showSleep = true }
-            LyButton("Lirik", icon = Ico.Lyrics, ghost = true, hPad = 16.dp, gap = 6.dp, onClick = onLyrics)
-            LyButton("Antrean", icon = Ico.Queue, ghost = true, hPad = 16.dp, gap = 6.dp, onClick = onQueue)
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5).liquid(RoundedCornerShape(26.dp)).padding(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            @Composable
+            fun Slot(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
+                Column(
+                    Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(20.dp)).background(if (active) Color(0x1FFFFFFF) else Color.Transparent)
+                        .pressable(.92f, .92f, onClick = onClick),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(icon, null, Modifier.size(21.dp), tint = if (active) White else Color(0xFFE0E0E0))
+                    Text(label, fontSize = 12.sp, color = if (active) White else Color(0xFFE0E0E0), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            Slot(Ico.Moon, if (sleepEnd > 0) "$left mnt" else "Waktu tidur", active = sleepEnd > 0) { showSleep = true }
+            Slot(Ico.Lyrics, "Lirik", onClick = onLyrics)
+            Slot(Ico.Queue, "Antrean", onClick = onQueue)
         }
         if (showSleep) SleepSheet(sleepEnd > 0) { showSleep = false }
     }
@@ -338,60 +352,6 @@ fun QueueSheet(onDismiss: () -> Unit) {
                         Text(t.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Text2, style = MaterialTheme.typography.bodySmall)
                     }
                     IconButton(onClick = { Player.remove(n) }) { Icon(Icons.Rounded.Close, "Hapus ${t.title} dari antrean", tint = Text2) }
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-// ---------- Lirik ----------
-@Composable
-fun LyricsSheet(onDismiss: () -> Unit) {
-    val s by Player.state.collectAsState()
-    val p by Player.progress.collectAsState()
-    val t = s.current
-    var result by remember { mutableStateOf<Result<LyricsResult>?>(null) }
-    LaunchedEffect(t?.key) {
-        result = null
-        if (t == null) return@LaunchedEffect
-        result = try { Result.success(Lyrics.load(t, p.duration.toInt())) }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { Result.failure(e) }
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF161616), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            Text("Lirik", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            if (t != null) Text("${t.title} — ${t.artist}", color = Text2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val r = result
-        when {
-            r == null -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CircularProgressIndicator(color = White, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                Text("Mencari lirik…", Modifier.padding(top = 12.dp), color = Text2)
-            }
-            r.isFailure -> StateBox("Lirik gagal dimuat", "Periksa koneksi lalu coba buka lirik kembali.")
-            r.getOrThrow().lines.isEmpty() -> StateBox("Lirik belum tersedia", "LRCLIB tidak menemukan lirik yang cocok untuk lagu ini.")
-            else -> {
-                val lyr = r.getOrThrow()
-                val active = if (lyr.synced) lyr.lines.indexOfLast { (it.time ?: 0f) <= p.position + .12f }.coerceAtLeast(0) else -1
-                val list = rememberLazyListState()
-                LaunchedEffect(active) { if (active >= 0) list.animateScrollToItem((active - 2).coerceAtLeast(0)) }
-                LazyColumn(Modifier.heightIn(max = 560.dp), state = list, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
-                    itemsIndexed(lyr.lines) { n, line ->
-                        val on = !lyr.synced || n == active
-                        val c by animateColorAsState(if (on) White else Color(0xFF777777), tween(350), label = "lyc")
-                        val dx by animateDpAsState(if (lyr.synced && n == active) 5.dp else 0.dp, spring(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow), label = "lyx")
-                        Text(
-                            line.text,
-                            Modifier.fillMaxWidth().offset(x = dx).clip(RoundedCornerShape(16.dp))
-                                .then(if (lyr.synced) Modifier.clickable { line.time?.let { Player.seekTo(it) } } else Modifier)
-                                .padding(horizontal = 4.dp, vertical = 8.dp),
-                            fontSize = if (lyr.synced) 22.sp else 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
-                            color = c, textAlign = TextAlign.Start,
-                        )
-                    }
-                    item { Text("Lirik oleh LRCLIB", Modifier.padding(top = 16.dp), color = Muted, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }

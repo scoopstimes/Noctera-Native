@@ -143,6 +143,7 @@ fun App() {
     }
 
     BackHandler(showNP) { showNP = false }
+    BackHandler(showLyrics) { showLyrics = false }
 
     val density = LocalDensity.current
     var barsHeight by remember { mutableStateOf(0.dp) }
@@ -202,6 +203,12 @@ fun App() {
                 NowPlaying(onClose = { showNP = false }, onQueue = { showQueue = true }, onLyrics = { showLyrics = true })
             }
 
+            AnimatedVisibility(
+                showLyrics && ps.current != null, Modifier.fillMaxSize(),
+                enter = slideInVertically(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(220)),
+            ) { LyricsScreen(onClose = { showLyrics = false }) }
+
             // Toast pil terang di atas, turun dengan pegas (.toast di web).
             AnimatedVisibility(
                 toastOn, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 16.dp, start = 16.dp, end = 16.dp),
@@ -217,7 +224,6 @@ fun App() {
         }
 
         if (showQueue) QueueSheet { showQueue = false }
-        if (showLyrics) LyricsSheet { showLyrics = false }
         menu?.let { m -> ItemMenu(m, { menu = null }, { pickFor = it }, ::toast) }
         pickFor?.let { song ->
             AddToPlaylistDialog(song, { pickFor = null }, ::toast) { pickFor = null; nameReq = NameReq("Playlist baru", "Buat dan tambahkan", "") { n ->
