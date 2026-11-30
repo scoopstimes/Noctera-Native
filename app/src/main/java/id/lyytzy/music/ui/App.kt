@@ -32,6 +32,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.core.view.WindowCompat
+import android.app.Activity
+import android.content.ContextWrapper
+import kotlin.math.abs
 import id.lyytzy.music.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -151,17 +158,43 @@ private fun MainApp() {
     BackHandler(showNP) { showNP = false }
     BackHandler(showLyrics) { showLyrics = false }
 
+    // Ikon status bar mengikuti tema; di atas layar pemutar (selalu gelap) tetap putih.
+    val lightTheme = Pal.light
+    val overDark = (showNP || showLyrics) && ps.current != null
+    SideEffect {
+        var c = ctx
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        val w = (c as? Activity)?.window ?: return@SideEffect
+        val ctl = WindowCompat.getInsetsController(w, w.decorView)
+        ctl.isAppearanceLightStatusBars = lightTheme && !overDark
+        ctl.isAppearanceLightNavigationBars = lightTheme && !overDark
+    }
+
     val density = LocalDensity.current
     val reduceMotion by id.lyytzy.music.data.Settings.reduceMotion.collectAsState()
     var barsHeight by remember { mutableStateOf(0.dp) }
+    // Bar nav menyusut saat daftar digulir ke bawah, melebar lagi saat digulir ke atas.
+    var scrollCollapsed by remember { mutableStateOf(false) }
+    val scrollConn = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (abs(available.y) > abs(available.x)) {
+                    if (available.y < -6f) scrollCollapsed = true
+                    else if (available.y > 6f) scrollCollapsed = false
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(selected) { scrollCollapsed = false }
     val subPage = route.startsWith("detail") || route.startsWith("mine") || route.startsWith("settings") || route in setOf("profile", "discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
 
-    CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White, LocalBottomInset provides barsHeight) {
+    CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Fg, LocalBottomInset provides barsHeight) {
         Box(Modifier.fillMaxSize().ambient()) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 TopBar(showBack = subPage, showSearch = !route.startsWith("search"), onBack = { nav.popBackStack() }, onHome = { go("home") }, onSearch = { go("search") }, onProfile = { go("profile") })
                 NavHost(
-                    nav, startDestination = "home", modifier = Modifier.weight(1f),
+                    nav, startDestination = "home", modifier = Modifier.weight(1f).nestedScroll(scrollConn),
                     enterTransition = {
                         when {
                             reduceMotion -> fadeIn(tween(0))
@@ -222,11 +255,22 @@ private fun MainApp() {
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
             ) {
                 MiniPlayer { showNP = true }
-                TabBar(tabs, selected, collapsed = selected == null) { t ->
-                    StaggerSeen.keys.clear()
-                    nav.navigate(t.route) {
-                        popUpTo("home") { saveState = true }
-                        launchSingleTop = true; restoreState = true
+                // Di halaman non-tab (profil, detail, pengaturan, dst.) bar nav hilang sepenuhnya.
+                AnimatedVisibility(
+                    selected != null || route.isEmpty(),
+                    enter = slideInVertically(tween(420)) { it } + fadeIn(tween(420)),
+                    exit = slideOutVertically(tween(420)) { it } + fadeOut(tween(300)),
+                ) {
+                    TabBar(tabs, selected, collapsed = scrollCollapsed) { t ->
+                        if (scrollCollapsed) {
+                            scrollCollapsed = false
+                            if (t.match == selected) return@TabBar   // cukup melebarkan bar
+                        }
+                        StaggerSeen.keys.clear()
+                        nav.navigate(t.route) {
+                            popUpTo("home") { saveState = true }
+                            launchSingleTop = true; restoreState = true
+                        }
                     }
                 }
             }
@@ -236,14 +280,16 @@ private fun MainApp() {
                 enter = slideInVertically(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(220)),
             ) {
-                NowPlaying(onClose = { showNP = false }, onQueue = { showQueue = true }, onLyrics = { showLyrics = true })
+                CompositionLocalProvider(LocalContentColor provides Color.White) {
+                    NowPlaying(onClose = { showNP = false }, onQueue = { showQueue = true }, onLyrics = { showLyrics = true })
+                }
             }
 
             AnimatedVisibility(
                 showLyrics && ps.current != null, Modifier.fillMaxSize(),
                 enter = slideInVertically(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(200)),
                 exit = slideOutVertically(tween(280)) { it } + fadeOut(tween(220)),
-            ) { LyricsScreen(onClose = { showLyrics = false }) }
+            ) { CompositionLocalProvider(LocalContentColor provides Color.White) { LyricsScreen(onClose = { showLyrics = false }) } }
 
             // Toast pil terang di atas, turun dengan pegas (.toast di web).
             AnimatedVisibility(
@@ -253,7 +299,7 @@ private fun MainApp() {
             ) {
                 Text(
                     toastText, color = Ink, fontWeight = FontWeight.Medium, fontSize = 14.sp, textAlign = TextAlign.Center,
-                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Color(0xF2F5F5F5)).padding(horizontal = 20.dp, vertical = 11.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(Fg.copy(alpha = .95f)).padding(horizontal = 20.dp, vertical = 11.dp),
                 )
             }
             Splash()
@@ -303,7 +349,7 @@ private fun Splash() {
             Box(contentAlignment = Alignment.Center) {
                 Box(
                     Modifier.size(150.dp).graphicsLayer { val k = .75f + .6f * ring; scaleX = k; scaleY = k; alpha = (1f - ring) * .35f * logo.value }
-                        .border(2.dp, Color.White, CircleShape),
+                        .border(2.dp, Fg, CircleShape),
                 )
                 Image(
                     painterResource(R.drawable.ic_logo), null,
@@ -332,7 +378,7 @@ fun bottomPad(extra: androidx.compose.ui.unit.Dp = 24.dp) = PaddingValues(bottom
 @Composable
 private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, onHome: () -> Unit, onSearch: () -> Unit, onProfile: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Brush.verticalGradient(.2f to Color(0xFF0C0C0C), 1f to Color.Transparent)).padding(horizontal = PadX).padding(top = 14.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(.2f to Bg, 1f to Color.Transparent)).padding(horizontal = PadX).padding(top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBack) IconBtn(Ico.Back, "Kembali", Modifier.padding(end = 4.dp), onClick = onBack)
@@ -354,51 +400,50 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
 }
 
 /**
- * Tab bar kaca dengan pil indikator yang meluncur memakai pegas (.tabbar + .nav__pill).
- * Di halaman non-tab ([collapsed]) bar menyusut dari kanan ke kiri menjadi bulatan berisi tombol Home;
- * sel Home tetap di tempat, hanya sisi kanan yang menyusut dengan pegas lentur.
+ * Tab bar kaca berbentuk kapsul dengan pil indikator yang meluncur memakai pegas.
+ * Saat [collapsed] bar menyusut pelan dari kanan ke kiri menjadi bulatan berisi tombol Home;
+ * sel Home tidak bergerak, hanya sisi kanan yang menyusut dengan pegas lentur.
+ * Keempat sel sama lebar dan jaraknya sama (kiri/kanan = padding, antar-sel = rata).
  */
 @Composable
 private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, onSelect: (NavTab) -> Unit) {
     val idx = tabs.indexOfFirst { it.match == selected }
-    // 1 = penuh, 0 = bulatan. Pegas sedikit memantul supaya terasa lentur.
+    // 1 = penuh, 0 = bulatan. Pegas lembut & pelan, sedikit memantul supaya terasa lentur.
     val p by animateFloatAsState(
         if (collapsed) 0f else 1f,
-        spring(dampingRatio = .68f, stiffness = Spring.StiffnessLow), label = "barP",
+        spring(dampingRatio = .75f, stiffness = 70f), label = "barP",
     )
-    val homeW = 52.dp
+    val cellW = 54.dp
     val cellH = 52.dp
     val pad = 5.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullW = maxWidth
-        val circleW = homeW + pad * 2
+        val circleW = cellW + pad * 2
         val barW = (circleW + (fullW - circleW) * p).coerceIn(circleW - 6.dp, fullW)
-        val shape = RoundedCornerShape((26 + 5 * (1f - p.coerceIn(0f, 1f))).dp)
+        val shape = RoundedCornerShape(50)
         // Lebar isi selalu penuh; bar hanya "jendela" yang memotong dari kanan.
         val innerW = fullW - pad * 2
-        val otherW = (innerW - homeW) / (tabs.size - 1)
-        fun cellX(i: Int) = if (i <= 0) 0.dp else homeW + otherW * (i - 1)
-        fun cellW(i: Int) = if (i == 0) homeW else otherW
+        val step = (innerW - cellW) / (tabs.size - 1)
+        fun cellX(i: Int) = step * i
 
         Box(Modifier.width(barW).liquid(shape)) {
             Box(Modifier.padding(pad).wrapContentWidth(Alignment.Start, unbounded = true).width(innerW).height(cellH)) {
                 val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow)
                 val x by animateDpAsState(cellX(idx.coerceAtLeast(0)), spec, label = "pill")
-                val w by animateDpAsState(cellW(idx.coerceAtLeast(0)), spec, label = "pillW")
                 val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
                 Box(
-                    Modifier.offset(x = x).width(w).height(cellH).graphicsLayer { this.alpha = alpha }
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Color(0x2BFFFFFF), Color(0x0DFFFFFF)), start = Offset.Zero, end = Offset.Infinite)),
+                    Modifier.offset(x = x).width(cellW).height(cellH).graphicsLayer { this.alpha = alpha }
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.linearGradient(listOf(hl(.17f), hl(.05f)), start = Offset.Zero, end = Offset.Infinite)),
                 )
                 tabs.forEachIndexed { n, t ->
-                    val color by animateColorAsState(if (n == idx) Color.White else Text2, label = "tabC")
+                    val color by animateColorAsState(if (n == idx) Fg else Text2, label = "tabC")
                     // Sel Home selalu aktif; sel lain hanya bisa diketuk saat bar terbuka.
                     val canTap = n == 0 || !collapsed
                     // Label Home memudar & menutup saat bulat, supaya ikon tepat di tengah.
                     val labelP = if (n == 0) p.coerceIn(0f, 1f) else 1f
                     Column(
-                        Modifier.offset(x = cellX(n)).width(cellW(n)).height(cellH)
+                        Modifier.offset(x = cellX(n)).width(cellW).height(cellH)
                             .graphicsLayer { if (n != 0) this.alpha = p.coerceIn(0f, 1f) }
                             .pressable(.9f, .9f, enabled = canTap) { onSelect(t) },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -431,7 +476,7 @@ private fun ItemMenu(m: MenuTarget, dismiss: () -> Unit, addToPlaylist: (Item) -
     val i = m.item
     val lib by Library.data.collectAsState()
     val on = lib.listOf(i.type).any { it.key == i.key }
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = Color(0xFF161616)) {
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = Surface1, contentColor = Fg) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Text(i.title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             fun act(f: () -> Unit): () -> Unit = { dismiss(); f() }
