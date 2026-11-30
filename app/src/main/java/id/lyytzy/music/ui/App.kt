@@ -222,7 +222,7 @@ private fun MainApp() {
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
             ) {
                 MiniPlayer { showNP = true }
-                TabBar(tabs, selected) { t ->
+                TabBar(tabs, selected, collapsed = selected == null) { t ->
                     StaggerSeen.keys.clear()
                     nav.navigate(t.route) {
                         popUpTo("home") { saveState = true }
@@ -353,29 +353,64 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
     }
 }
 
-/** Tab bar kaca dengan pil indikator yang meluncur memakai pegas (.tabbar + .nav__pill). */
+/**
+ * Tab bar kaca dengan pil indikator yang meluncur memakai pegas (.tabbar + .nav__pill).
+ * Di halaman non-tab ([collapsed]) bar menyusut dari kanan ke kiri menjadi bulatan berisi tombol Home;
+ * sel Home tetap di tempat, hanya sisi kanan yang menyusut dengan pegas lentur.
+ */
 @Composable
-private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, onSelect: (NavTab) -> Unit) {
     val idx = tabs.indexOfFirst { it.match == selected }
-    BoxWithConstraints(Modifier.fillMaxWidth().liquid(shape).padding(5.dp)) {
-        val itemW = maxWidth / tabs.size
-        val x by animateDpAsState(itemW * idx.coerceAtLeast(0), spring(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow), label = "pill")
-        val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
-        Box(
-            Modifier.offset(x = x).width(itemW).height(52.dp).graphicsLayer { this.alpha = alpha }
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(Color(0x2BFFFFFF), Color(0x0DFFFFFF)), start = Offset.Zero, end = Offset.Infinite)),
-        )
-        Row(Modifier.fillMaxWidth()) {
-            tabs.forEachIndexed { n, t ->
-                val color by animateColorAsState(if (n == idx) Color.White else Text2, label = "tabC")
-                Column(
-                    Modifier.weight(1f).height(52.dp).pressable(.9f, .9f) { onSelect(t) },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(t.icon, t.label, Modifier.size(20.dp), tint = color)
-                    Text(t.label, fontSize = 11.sp, color = color, modifier = Modifier.padding(top = 2.dp))
+    // 1 = penuh, 0 = bulatan. Pegas sedikit memantul supaya terasa lentur.
+    val p by animateFloatAsState(
+        if (collapsed) 0f else 1f,
+        spring(dampingRatio = .68f, stiffness = Spring.StiffnessLow), label = "barP",
+    )
+    val homeW = 52.dp
+    val cellH = 52.dp
+    val pad = 5.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fullW = maxWidth
+        val circleW = homeW + pad * 2
+        val barW = (circleW + (fullW - circleW) * p).coerceIn(circleW - 6.dp, fullW)
+        val shape = RoundedCornerShape((26 + 5 * (1f - p.coerceIn(0f, 1f))).dp)
+        // Lebar isi selalu penuh; bar hanya "jendela" yang memotong dari kanan.
+        val innerW = fullW - pad * 2
+        val otherW = (innerW - homeW) / (tabs.size - 1)
+        fun cellX(i: Int) = if (i <= 0) 0.dp else homeW + otherW * (i - 1)
+        fun cellW(i: Int) = if (i == 0) homeW else otherW
+
+        Box(Modifier.width(barW).liquid(shape)) {
+            Box(Modifier.padding(pad).wrapContentWidth(Alignment.Start, unbounded = true).width(innerW).height(cellH)) {
+                val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow)
+                val x by animateDpAsState(cellX(idx.coerceAtLeast(0)), spec, label = "pill")
+                val w by animateDpAsState(cellW(idx.coerceAtLeast(0)), spec, label = "pillW")
+                val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
+                Box(
+                    Modifier.offset(x = x).width(w).height(cellH).graphicsLayer { this.alpha = alpha }
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.linearGradient(listOf(Color(0x2BFFFFFF), Color(0x0DFFFFFF)), start = Offset.Zero, end = Offset.Infinite)),
+                )
+                tabs.forEachIndexed { n, t ->
+                    val color by animateColorAsState(if (n == idx) Color.White else Text2, label = "tabC")
+                    // Sel Home selalu aktif; sel lain hanya bisa diketuk saat bar terbuka.
+                    val canTap = n == 0 || !collapsed
+                    // Label Home memudar & menutup saat bulat, supaya ikon tepat di tengah.
+                    val labelP = if (n == 0) p.coerceIn(0f, 1f) else 1f
+                    Column(
+                        Modifier.offset(x = cellX(n)).width(cellW(n)).height(cellH)
+                            .graphicsLayer { if (n != 0) this.alpha = p.coerceIn(0f, 1f) }
+                            .pressable(.9f, .9f, enabled = canTap) { onSelect(t) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(t.icon, t.label, Modifier.size(20.dp), tint = color)
+                        Box(Modifier.height((15 * labelP).dp).graphicsLayer { this.alpha = labelP }, contentAlignment = Alignment.TopCenter) {
+                            Text(
+                                t.label, fontSize = 11.sp, color = color, maxLines = 1, softWrap = false,
+                                modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).padding(top = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
