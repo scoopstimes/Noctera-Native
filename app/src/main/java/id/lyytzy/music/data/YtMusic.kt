@@ -130,7 +130,7 @@ object YtMusic {
         )
         val excluded = if (fresh) lastProfile[videoId]?.let { setOf(it) } ?: emptySet() else emptySet()
         val s = try {
-            extractor.extract(videoId = videoId, hints = hints, excludedClients = excluded, audioQuality = AudioQuality.AUTO)
+            extractor.extract(videoId = videoId, hints = hints, excludedClients = excluded, audioQuality = Settings.audioQuality())
         } catch (e: StreamResolveException) {
             throw RuntimeException(describe(e), e)
         } ?: error("Tidak ada aliran audio yang bisa diputar untuk lagu ini.")

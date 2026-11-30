@@ -15,7 +15,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.border
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
@@ -150,8 +152,9 @@ private fun MainApp() {
     BackHandler(showLyrics) { showLyrics = false }
 
     val density = LocalDensity.current
+    val reduceMotion by id.lyytzy.music.data.Settings.reduceMotion.collectAsState()
     var barsHeight by remember { mutableStateOf(0.dp) }
-    val subPage = route.startsWith("detail") || route.startsWith("mine") || route in setOf("profile", "discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
+    val subPage = route.startsWith("detail") || route.startsWith("mine") || route.startsWith("settings") || route in setOf("profile", "discover", "albums", "artists", "playlists", "favorites", "recent", "diagnostik")
 
     CompositionLocalProvider(LocalActions provides actions, LocalContentColor provides Color.White, LocalBottomInset provides barsHeight) {
         Box(Modifier.fillMaxSize().ambient()) {
@@ -159,10 +162,36 @@ private fun MainApp() {
                 TopBar(showBack = subPage, showSearch = !route.startsWith("search"), onBack = { nav.popBackStack() }, onHome = { go("home") }, onSearch = { go("search") }, onProfile = { go("profile") })
                 NavHost(
                     nav, startDestination = "home", modifier = Modifier.weight(1f),
-                    enterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } } },
-                    exitTransition = { fadeOut(tween(150)) },
-                    popEnterTransition = { fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } } },
-                    popExitTransition = { fadeOut(tween(150)) },
+                    enterTransition = {
+                        when {
+                            reduceMotion -> fadeIn(tween(0))
+                            isSettingsChild(targetState.destination.route) ->
+                                slideInHorizontally(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { it / 5 } + fadeIn(tween(220))
+                            else -> fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } }
+                        }
+                    },
+                    exitTransition = {
+                        when {
+                            reduceMotion -> fadeOut(tween(0))
+                            isSettingsChild(targetState.destination.route) -> slideOutHorizontally(tween(260)) { -it / 8 } + fadeOut(tween(180))
+                            else -> fadeOut(tween(150))
+                        }
+                    },
+                    popEnterTransition = {
+                        when {
+                            reduceMotion -> fadeIn(tween(0))
+                            isSettingsChild(initialState.destination.route) ->
+                                slideInHorizontally(spring(dampingRatio = .85f, stiffness = Spring.StiffnessMediumLow)) { -it / 8 } + fadeIn(tween(220))
+                            else -> fadeIn(tween(300)) + slideInVertically(tween(300)) { with(density) { 10.dp.roundToPx() } }
+                        }
+                    },
+                    popExitTransition = {
+                        when {
+                            reduceMotion -> fadeOut(tween(0))
+                            isSettingsChild(initialState.destination.route) -> slideOutHorizontally(tween(240)) { it / 5 } + fadeOut(tween(180))
+                            else -> fadeOut(tween(150))
+                        }
+                    },
                 ) {
                     composable("home") { HomeScreen() }
                     composable("explore/{mood}", listOf(navArgument("mood") { type = NavType.StringType })) {
@@ -182,6 +211,8 @@ private fun MainApp() {
                     composable("search") { SearchScreen() }
                     composable("diagnostik") { DiagnosticsScreen() }
                     composable("profile") { ProfileScreen() }
+                    composable("settings") { SettingsScreen(null) }
+                    composable("settings/{section}") { SettingsScreen(it.arguments?.getString("section")) }
                 }
             }
 
@@ -293,6 +324,8 @@ private fun Splash() {
 val LocalBottomInset = compositionLocalOf { 0.dp }
 
 /** Padding bawah daftar: ruang untuk mini player dan tab bar yang melayang. */
+private fun isSettingsChild(route: String?) = route?.startsWith("settings/") == true
+
 @Composable
 fun bottomPad(extra: androidx.compose.ui.unit.Dp = 24.dp) = PaddingValues(bottom = LocalBottomInset.current + extra)
 

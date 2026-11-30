@@ -159,6 +159,8 @@ object Library {
         d.copy(searches = (listOf(query) + d.searches.filter { !it.equals(query, ignoreCase = true) }).take(8))
     }
 
+    fun forgetRecent() = edit { it.copy(recent = emptyList()) }
+
     fun forgetSearches() = edit { it.copy(searches = emptyList()) }
 
     fun playlist(id: String): Playlist? = _data.value.custom.firstOrNull { it.id == id }

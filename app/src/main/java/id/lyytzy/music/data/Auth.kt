@@ -93,6 +93,7 @@ object Auth {
             "invalid login credentials" in l || "invalid_credentials" in l -> "Username atau password salah."
             "email not confirmed" in l || "email_not_confirmed" in l -> "Pendaftaran belum aktif: matikan “Confirm email” di Supabase (Authentication → Sign In / Providers → Email)."
             "signups not allowed" in l || "signup_disabled" in l -> "Pendaftaran dinonaktifkan di Supabase (Authentication → Sign In / Providers)."
+            "different from the old" in l || "same_password" in l -> "Password baru harus berbeda dari yang lama."
             "rate limit" in l || code == 429 -> "Terlalu banyak percobaan. Coba lagi beberapa menit lagi."
             "weak_password" in l || "password should be" in l -> "Password terlalu lemah, gunakan minimal 6 karakter."
             "invalid api key" in l || "apikey" in l -> "Kunci Supabase salah. Periksa Config.SUPABASE_ANON_KEY."
@@ -240,6 +241,11 @@ object Auth {
         } catch (e: Exception) {
             // offline atau server tidak tersedia: abaikan, dicoba lagi nanti
         }
+    }
+
+    /** Ganti password akun yang sedang masuk. */
+    suspend fun changePassword(newPassword: String) {
+        guard { s -> raw("/auth/v1/user", "PUT", json("password" to newPassword), s.accessToken) }
     }
 
     fun finishAvatarStep() {

@@ -49,5 +49,13 @@ object Ico {
     val Check: ImageVector by lazy { make("check", "M 5 12.5 l 4.5 4.5 L 19 7.5", false) }
     val Lyrics: ImageVector by lazy { make("lyrics", "M 5 5 h 14 M 5 9 h 9 M 5 13 h 14 M 5 17 h 8 M 17 8 v 7.5 a 2.5 2.5 0 1 1 -2 -2.45", false) }
     val Info: ImageVector by lazy { make("info", "M 12 3 a 9 9 0 1 0 0 18 9 9 0 0 0 0 -18 z  M 12 11 v 6 M 12 7 h .01", false) }
+    val Chevron: ImageVector by lazy { make("chevron", "M 9 5 l 7 7 -7 7", false) }
+    val Sliders: ImageVector by lazy { make("sliders", "M 4 7 h 9 M 17 7 h 3 M 4 17 h 3 M 11 17 h 9 M 15 4.5 v 5 M 9 14.5 v 5", false) }
+    val Camera: ImageVector by lazy { make("camera", "M 4 8 h 3 l 1.5 -2.5 h 7 L 17 8 h 3 v 11 H 4 z  M 12 10.5 a 3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0 -6.4 z ", false) }
+    val Lock: ImageVector by lazy { make("lock", "M 6 11 h 12 v 9 H 6 z  M 8.5 11 V 8 a 3.5 3.5 0 0 1 7 0 v 3", false) }
+    val SyncIc: ImageVector by lazy { make("sync", "M 20 12 a 8 8 0 0 1 -14 5.3 M 4 12 a 8 8 0 0 1 14 -5.3 M 18 3 v 4 h -4 M 6 21 v -4 h 4", false) }
+    val Trash: ImageVector by lazy { make("trash", "M 4 7 h 16 M 9 7 V 4 h 6 v 3 M 6 7 l 1 13 h 10 l 1 -13", false) }
+    val Logout: ImageVector by lazy { make("logout", "M 10 4 H 5 v 16 h 5 M 9 12 h 11 M 16 8 l 4 4 -4 4", false) }
+    val Headphones: ImageVector by lazy { make("headphones", "M 4 15 v -3 a 8 8 0 0 1 16 0 v 3 M 4 15 h 4 v 5 H 4 z  M 16 15 h 4 v 5 h -4 z ", false) }
     val Moon: ImageVector by lazy { make("moon", "M 21 12.79 A 9 9 0 1 1 11.21 3 A 7 7 0 0 0 21 12.79 z", false) }
 }

@@ -88,6 +88,8 @@ object Player {
     val playDuringCallsFlow: StateFlow<Boolean> = _playDuringCalls.asStateFlow()
     private val playDuringCalls get() = _playDuringCalls.value
 
+    fun applyPauseOnUnplug(on: Boolean) { exo0?.setHandleAudioBecomingNoisy(on) }
+
     fun setPlayDuringCalls(on: Boolean) {
         _playDuringCalls.value = on
         prefs.edit().putBoolean("playDuringCalls", on).apply()
@@ -126,7 +128,7 @@ object Player {
         exo0 = ExoPlayer.Builder(app)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http)))
             .setAudioAttributes(mediaAttrs, !playDuringCalls)
-            .setHandleAudioBecomingNoisy(true)
+            .setHandleAudioBecomingNoisy(id.lyytzy.music.data.Settings.pauseOnUnplug.value)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build().also { it.addListener(listener) }
         restore()

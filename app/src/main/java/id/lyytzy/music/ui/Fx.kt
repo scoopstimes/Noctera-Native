@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import id.lyytzy.music.data.Settings
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -81,11 +82,15 @@ fun Modifier.pressable(
     scaleX: Float = .95f, scaleY: Float = .92f, enabled: Boolean = true, onClick: () -> Unit,
 ): Modifier = composed {
     val src = remember { MutableInteractionSource() }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val pressed by src.collectIsPressedAsState()
     val sx by animateFloatAsState(if (pressed) scaleX else 1f, eased(), label = "px")
     val sy by animateFloatAsState(if (pressed) scaleY else 1f, eased(), label = "py")
     this.graphicsLayer { this.scaleX = sx; this.scaleY = sy }
-        .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick)
+        .clickable(interactionSource = src, indication = null, enabled = enabled) {
+            if (Settings.haptics.value) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+            onClick()
+        }
 }
 
 /** Kunci yang sudah dianimasikan di halaman ini, agar tidak diulang saat daftar digulir. Dikosongkan saat pindah halaman. */
@@ -93,7 +98,7 @@ object StaggerSeen { val keys = HashSet<Any>() }
 
 /** Muncul bertahap (.stagger-item): naik 22dp, membesar dari .97, dengan jeda per urutan. */
 fun Modifier.staggerIn(index: Int = 0, key: Any? = null): Modifier = composed {
-    val already = remember { key != null && key in StaggerSeen.keys }
+    val already = remember { Settings.reduceMotion.value || (key != null && key in StaggerSeen.keys) }
     val p = remember { Animatable(if (already) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (already) return@LaunchedEffect
@@ -166,7 +171,7 @@ fun Modifier.aurora(color: Color, moving: Boolean): Modifier {
 fun Modifier.spinning(playing: Boolean, secondsPerTurn: Float = 14f): Modifier {
     var angle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
+        if (!playing || Settings.reduceMotion.value || !Settings.spinCover.value) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }

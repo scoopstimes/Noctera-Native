@@ -13,6 +13,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import id.lyytzy.music.data.Auth
 import id.lyytzy.music.data.Library
+import id.lyytzy.music.data.Settings
 import id.lyytzy.music.data.Sync
 import id.lyytzy.music.player.PlaybackService
 import id.lyytzy.music.player.Player
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Settings.init(this)
         Library.init(this)
         Auth.init(this)
         Sync.init(this)

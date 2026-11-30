@@ -28,6 +28,12 @@ membangun APK dan menyimpannya di tab Actions → Artifacts.
 | `components.js` | `ui/Components.kt` |
 | CSS monokrom gelap | `ui/Theme.kt` |
 
+## Profil & Pengaturan
+
+- **Profil** (`ui/ProfileScreen.kt`): foto dengan cincin berputar, status sinkron, statistik (favorit, playlist, riwayat), dan pintasan akun.
+- **Pengaturan** (`ui/SettingsScreen.kt`, rute `settings` dan `settings/{akun|pemutaran|tampilan|data|tentang}`): akun & keamanan (ganti foto, ubah password, keluar), pemutaran (telepon, headset, kualitas audio, waktu tidur), tampilan & animasi (kurangi gerakan, cover berputar, getaran), sinkronisasi & data, tentang.
+- Preferensi perangkat disimpan di `data/Settings.kt`; komponen UI bersama ada di `ui/SettingsKit.kt`.
+
 ## Struktur untuk pengembangan fitur
 
 - State global di singleton `Player` / `Library` (StateFlow) → mudah dipindah ke ViewModel/Hilt/Room kelak.
