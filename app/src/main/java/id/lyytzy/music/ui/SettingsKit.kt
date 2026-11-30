@@ -42,13 +42,13 @@ fun SettingsGroup(title: String? = null, index: Int = 0, content: @Composable Co
 
 @Composable
 fun SettingsDivider() {
-    Box(Modifier.padding(start = 64.dp).fillMaxWidth().height(1.dp).background(Color(0x0FFFFFFF)))
+    Box(Modifier.padding(start = 64.dp).fillMaxWidth().height(1.dp).background(hl(.06f)))
 }
 
 /** Satu baris: ikon dalam ubin, judul, keterangan, lalu panah (bila bisa diklik) atau [trailing]. */
 @Composable
 fun SettingsRow(
-    icon: ImageVector, title: String, subtitle: String? = null, tint: Color = Color.White,
+    icon: ImageVector, title: String, subtitle: String? = null, tint: Color = Fg,
     trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null,
 ) {
     Row(
@@ -79,7 +79,7 @@ fun SwitchRow(icon: ImageVector, title: String, subtitle: String? = null, checke
 @Composable
 fun LySwitch(checked: Boolean) {
     val x by animateDpAsState(if (checked) 25.dp else 3.dp, spring(dampingRatio = .6f, stiffness = Spring.StiffnessMediumLow), label = "knob")
-    val track by animateColorAsState(if (checked) Color.White else Surface3, tween(220), label = "track")
+    val track by animateColorAsState(if (checked) Fg else Surface3, tween(220), label = "track")
     val knob by animateColorAsState(if (checked) Ink else Text2, tween(220), label = "knobc")
     Box(Modifier.size(52.dp, 30.dp).clip(CircleShape).background(track).border(1.dp, Line, CircleShape)) {
         Box(Modifier.offset(x, 3.dp).size(24.dp).clip(CircleShape).background(knob))
@@ -90,10 +90,10 @@ fun LySwitch(checked: Boolean) {
 @Composable
 fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val shape = RoundedCornerShape(99.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).clip(shape).background(Color(0x59000000)).border(1.dp, Line, shape).padding(3.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).clip(shape).background(if (Pal.light) Surface3 else Color(0x59000000)).border(1.dp, Line, shape).padding(3.dp)) {
         val w = maxWidth / options.size
         val x by animateDpAsState(w * selected, spring(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow), label = "seg")
-        Box(Modifier.offset(x, 0.dp).width(w).fillMaxHeight().clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD6D6D6)))))
+        Box(Modifier.offset(x, 0.dp).width(w).fillMaxHeight().clip(shape).background(Brush.verticalGradient(listOf(Fg, Fg2))))
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
                 val c by animateColorAsState(if (i == selected) Ink else Text2, tween(200), label = "segc")

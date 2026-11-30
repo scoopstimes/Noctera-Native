@@ -49,7 +49,7 @@ fun DetailScreen(type: String, id: String) {
                 Column {
                     Column(
                         Modifier.fillMaxWidth().padding(top = 20.dp).staggerIn(0).drawBehind {
-                            drawRect(Brush.radialGradient(listOf(Color(0x21FFFFFF), Color.Transparent), center = Offset(size.width / 2, size.height * .25f), radius = size.width * .8f))
+                            drawRect(Brush.radialGradient(listOf(hl(.13f), Color.Transparent), center = Offset(size.width / 2, size.height * .25f), radius = size.width * .8f))
                         }.padding(horizontal = PadX),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -73,7 +73,7 @@ fun DetailScreen(type: String, id: String) {
                                 ),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(i.artist, fontSize = 20.sp, color = Color(0xFFD5D5D5), textAlign = TextAlign.Center)
+                                Text(i.artist, fontSize = 20.sp, color = Text2, textAlign = TextAlign.Center)
                                 if (i.verified) Box(
                                     Modifier.padding(start = 7.dp).size(17.dp).clip(CircleShape).background(Hi),
                                     contentAlignment = Alignment.Center,

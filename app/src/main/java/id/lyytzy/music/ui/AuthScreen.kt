@@ -74,7 +74,7 @@ fun AuthRoot(main: @Composable () -> Unit) {
 
 @Composable
 private fun AuthShell(content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    CompositionLocalProvider(LocalContentColor provides Fg) {
         Box(Modifier.fillMaxSize().ambient()) {
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
@@ -106,8 +106,8 @@ private fun AuthField(
             { IconButton(onClick = onToggle) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, "Tampilkan password", tint = Text2) } }
         } else null,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color.White, unfocusedBorderColor = Line,
-            focusedLabelColor = Color.White, unfocusedLabelColor = Text2, cursorColor = Color.White,
+            focusedBorderColor = Fg, unfocusedBorderColor = Line,
+            focusedLabelColor = Fg, unfocusedLabelColor = Text2, cursorColor = Fg,
             focusedContainerColor = Surface, unfocusedContainerColor = Surface,
         ),
     )

@@ -85,7 +85,7 @@ fun LyricsScreen(onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("LIRIK", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = tint)
                 Text(t.title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(t.artist, fontSize = 14.sp, color = Text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.artist, fontSize = 14.sp, color = DText2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconBtn(Ico.Down, "Tutup lirik", glass = true, onClick = onClose)
         }
@@ -95,7 +95,7 @@ fun LyricsScreen(onClose: () -> Unit) {
             when {
                 r == null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
-                    Text("Mencari lirik…", Modifier.padding(top = 12.dp), color = Text2)
+                    Text("Mencari lirik…", Modifier.padding(top = 12.dp), color = DText2)
                 }
                 r.isFailure -> Box(Modifier.align(Alignment.Center)) {
                     StateBox("Lirik gagal dimuat", "Periksa koneksi lalu coba lagi.", "Coba lagi") { attempt++ }
@@ -124,9 +124,9 @@ fun LyricsScreen(onClose: () -> Unit) {
                 },
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = Text2)
+                Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = DText2)
                 Spacer(Modifier.weight(1f))
-                Text(fmtTime(dur), fontSize = 12.sp, color = Text2)
+                Text(fmtTime(dur), fontSize = 12.sp, color = DText2)
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 IconBtn(Ico.Prev, "Sebelumnya", size = 52.dp, iconSize = 26.dp) { Player.prev() }
@@ -136,8 +136,8 @@ fun LyricsScreen(onClose: () -> Unit) {
                         .pressable(.92f, .92f) { Player.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(26.dp), color = Ink, strokeWidth = 3.dp)
-                    else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(28.dp), tint = Ink)
+                    if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(26.dp), color = DInk, strokeWidth = 3.dp)
+                    else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(28.dp), tint = DInk)
                 }
                 Spacer(Modifier.width(22.dp))
                 IconBtn(Ico.Next, "Berikutnya", size = 52.dp, iconSize = 26.dp) { Player.next() }
@@ -192,7 +192,7 @@ private fun LyricsList(lyr: LyricsResult, tint: Color) {
         itemsIndexed(lines) { n, line ->
             LyricRow(line, n, active, lines.getOrNull(n + 1)?.time, lyr.synced, tint)
         }
-        item { Text("Lirik oleh LRCLIB", Modifier.padding(top = 28.dp).fillMaxWidth(), color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center) }
+        item { Text("Lirik oleh LRCLIB", Modifier.padding(top = 28.dp).fillMaxWidth(), color = DMuted, fontSize = 11.sp, textAlign = TextAlign.Center) }
     }
 }
 

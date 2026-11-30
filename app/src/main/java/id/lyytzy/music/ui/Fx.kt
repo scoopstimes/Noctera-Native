@@ -51,13 +51,13 @@ private fun <T> eased() = spring<T>(dampingRatio = 0.62f, stiffness = Spring.Sti
  * "Liquid glass" tanpa blur (token --liquid / --rim di web): dasar abu solid, pantulan putih
  * diagonal, tepi tipis, dan highlight di sisi atas.
  */
-fun Modifier.liquid(shape: Shape, borderColor: Color = Line, rim: Boolean = true): Modifier = this
+fun Modifier.liquid(shape: Shape, borderColor: Color = Line, rim: Boolean = true, dark: Boolean = false): Modifier = this
     .clip(shape)
-    .background(Surface2)
+    .background(if (dark) Color(0xFF1A1A1A) else Surface2)
     .background(
         Brush.linearGradient(
-            0f to Color(0x2BFFFFFF), 0.24f to Color(0x0DFFFFFF), 0.52f to Color(0x00FFFFFF),
-            0.76f to Color(0x08FFFFFF), 1f to Color(0x1AFFFFFF),
+            0f to lq(dark, .17f), 0.24f to lq(dark, .05f), 0.52f to lq(dark, 0f),
+            0.76f to lq(dark, .03f), 1f to lq(dark, .10f),
             start = Offset.Zero, end = Offset.Infinite,
         ),
     )
@@ -65,16 +65,24 @@ fun Modifier.liquid(shape: Shape, borderColor: Color = Line, rim: Boolean = true
     .then(
         if (!rim) Modifier else Modifier.drawBehind {
             val y = 0.5f
-            drawLine(Color(0x38FFFFFF), Offset(size.height * .25f, y), Offset(size.width - size.height * .25f, y), strokeWidth = 1.5f)
+            drawLine(lq(dark, .22f), Offset(size.height * .25f, y), Offset(size.width - size.height * .25f, y), strokeWidth = 1.5f)
         },
     )
 
+private fun lq(dark: Boolean, a: Float) = if (dark) Color.White.copy(alpha = a) else hl(a)
+
 /** Latar ambien global: gradasi miring + dua cahaya putih lembut. */
 fun Modifier.ambient(): Modifier = this
-    .background(Brush.linearGradient(0f to Color(0xFF141414), 0.45f to Bg, 1f to Color(0xFF0D0D0D), start = Offset(0f, 0f), end = Offset(300f, 1800f)))
+    .background(
+        if (Pal.light) Brush.linearGradient(0f to Color(0xFFF8F8FA), 0.45f to Bg, 1f to Color(0xFFECECF0), start = Offset(0f, 0f), end = Offset(300f, 1800f))
+        else Brush.linearGradient(0f to Color(0xFF141414), 0.45f to Bg, 1f to Color(0xFF0D0D0D), start = Offset(0f, 0f), end = Offset(300f, 1800f)),
+    )
     .drawBehind {
-        drawRect(Brush.radialGradient(listOf(Color(0x1FFFFFFF), Color.Transparent), center = Offset(size.width, -size.height * .05f), radius = size.width * 1.2f))
-        drawRect(Brush.radialGradient(listOf(Color(0x10FFFFFF), Color.Transparent), center = Offset(-size.width * .1f, size.height * .65f), radius = size.width * 1.1f))
+        val glow = Color.White
+        val a1 = if (Pal.light) .9f else .12f
+        val a2 = if (Pal.light) .6f else .06f
+        drawRect(Brush.radialGradient(listOf(glow.copy(alpha = a1), Color.Transparent), center = Offset(size.width, -size.height * .05f), radius = size.width * 1.2f))
+        drawRect(Brush.radialGradient(listOf(glow.copy(alpha = a2), Color.Transparent), center = Offset(-size.width * .1f, size.height * .65f), radius = size.width * 1.1f))
     }
 
 /** Efek tekan: mengecil sedikit lalu memantul kembali (.press di web). */
@@ -121,7 +129,7 @@ fun Modifier.skeleton(shape: Shape = RoundedCornerShape(16.dp)): Modifier = comp
     val a by t.animateFloat(1f, .45f, infiniteRepeatable(tween(650, easing = LinearEasing), RepeatMode.Reverse), label = "a")
     this.graphicsLayer { alpha = a }
         .clip(shape)
-        .background(Brush.linearGradient(0f to Color(0xFF141414), .5f to Color(0xFF262626), 1f to Color(0xFF141414)))
+        .background(Brush.linearGradient(0f to Surface2, .5f to Surface3, 1f to Surface2))
 }
 
 /** Equalizer tiga batang (.eq): bergerak hanya saat memutar. */

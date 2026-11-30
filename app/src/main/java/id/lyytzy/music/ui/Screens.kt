@@ -98,10 +98,10 @@ private fun Hero(items: List<Item>) {
     val shape = RoundedCornerShape(30.dp)
     Box(
         Modifier.padding(horizontal = PadX).fillMaxWidth().staggerIn(1).clip(shape)
-            .background(Brush.linearGradient(0f to Color(0xFF1D1D1D), .7f to Color(0xFF0B0B0B), start = Offset.Zero, end = Offset(900f, 700f)))
+            .background(Brush.linearGradient(0f to (if (Pal.light) Color(0xFFFFFFFF) else Color(0xFF1D1D1D)), .7f to (if (Pal.light) Color(0xFFE9E9EE) else Color(0xFF0B0B0B)), start = Offset.Zero, end = Offset(900f, 700f)))
             .border(1.dp, Line, shape)
             .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Color(0x47FFFFFF), Color.Transparent), center = Offset(size.width * .5f, size.height * .28f), radius = size.width * .55f))
+                drawRect(Brush.radialGradient(listOf(if (Pal.light) Color(0x99FFFFFF) else Color(0x47FFFFFF), Color.Transparent), center = Offset(size.width * .5f, size.height * .28f), radius = size.width * .55f))
             },
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -110,11 +110,11 @@ private fun Hero(items: List<Item>) {
             Text(
                 t.title, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(
-                    brush = Brush.linearGradient(listOf(Color.White, Color(0xFF9A9A9A)), start = Offset.Zero, end = Offset(300f, 500f)),
+                    brush = Brush.linearGradient(listOf(Fg, if (Pal.light) Color(0xFF6A6A72) else Color(0xFF9A9A9A)), start = Offset.Zero, end = Offset(300f, 500f)),
                     fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.1).sp,
                 ),
             )
-            Text(t.artist, Modifier.padding(top = 8.dp), color = Color(0xFFD0D0D0), fontSize = 17.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
+            Text(t.artist, Modifier.padding(top = 8.dp), color = if (Pal.light) Text2 else Color(0xFFD0D0D0), fontSize = 17.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
             if (t.description.isNotEmpty()) Text(
                 t.description, Modifier.padding(top = 12.dp), color = Text2, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             )
@@ -175,13 +175,13 @@ private fun ExploreSongs(mood: String, songs: List<Item>) {
             modifier = Modifier.align(Alignment.TopStart).padding(14.dp).liquid(RoundedCornerShape(99.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
         )
         Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 16.dp, end = 86.dp)) {
-            Text(first.title, fontSize = 24.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(first.title, fontSize = 24.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = Color.White)
             Text(first.artist, color = Color(0xFFDDDDDD), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
             Modifier.align(Alignment.BottomEnd).padding(16.dp).size(52.dp).clip(CircleShape).background(Color.White),
             contentAlignment = Alignment.Center,
-        ) { Icon(Ico.Play, "Putar", Modifier.size(24.dp), tint = Ink) }
+        ) { Icon(Ico.Play, "Putar", Modifier.size(24.dp), tint = Color(0xFF0A0A0A)) }
     }
 
     val rest = songs.drop(1)

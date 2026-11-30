@@ -61,9 +61,9 @@ fun SearchScreen() {
             leadingIcon = { Icon(Ico.Search, null, Modifier.size(20.dp)) },
             trailingIcon = { if (query.isNotEmpty()) IconBtn(Ico.Close, "Hapus teks") { query = "" } },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0x59000000), unfocusedContainerColor = Color(0x59000000),
-                focusedBorderColor = Color(0x80FFFFFF), unfocusedBorderColor = Line, cursorColor = Color.White,
-                focusedLeadingIconColor = Color.White, unfocusedLeadingIconColor = Text2,
+                focusedContainerColor = if (Pal.light) Surface1 else Color(0x59000000), unfocusedContainerColor = if (Pal.light) Surface1 else Color(0x59000000),
+                focusedBorderColor = hl(.5f), unfocusedBorderColor = Line, cursorColor = Fg,
+                focusedLeadingIconColor = Fg, unfocusedLeadingIconColor = Text2,
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { commit(query); kb?.hide() }),

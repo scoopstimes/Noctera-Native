@@ -231,6 +231,7 @@ private fun AppearanceSettings() {
     val reduce by Settings.reduceMotion.collectAsState()
     val spin by Settings.spinCover.collectAsState()
     val haptics by Settings.haptics.collectAsState()
+    val themeMode by Settings.theme.collectAsState()
 
     SettingsPage("Tampilan & animasi", "Sesuaikan gerak dan nuansa aplikasi.") {
         SettingsGroup("Animasi", 1) {
@@ -242,7 +243,19 @@ private fun AppearanceSettings() {
             SwitchRow(Ico.Sliders, "Getaran halus", "Getar tipis setiap kali menekan tombol.", haptics) { Settings.setHaptics(it) }
         }
         SettingsGroup("Tema", 3) {
-            SettingsRow(Ico.Moon, "Gelap monokrom", "Aplikasi selalu memakai tema gelap, sama seperti versi web.")
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Urutan tampilan: Gelap, Terang, Sistem  <->  nilai simpanan: 2, 1, 0
+                val shown = when (themeMode) { 2 -> 0; 1 -> 1; else -> 2 }
+                Segmented(listOf("Gelap", "Terang", "Sistem"), shown) { Settings.setTheme(when (it) { 0 -> 2; 1 -> 1; else -> 0 }) }
+                Text(
+                    when (themeMode) {
+                        1 -> "Latar terang dengan permukaan putih. Layar pemutar tetap gelap."
+                        0 -> "Mengikuti pengaturan gelap/terang di perangkat."
+                        else -> "Gelap monokrom, sama seperti versi web."
+                    },
+                    color = Text2, fontSize = 13.sp,
+                )
+            }
         }
         SettingsGroup("Pratinjau", 4) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

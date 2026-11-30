@@ -255,6 +255,16 @@ private fun MainApp() {
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
             ) {
                 MiniPlayer { showNP = true }
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+                TabBar(tabs, selected, collapsed = selected == null) { t ->
+                    StaggerSeen.keys.clear()
+                    nav.navigate(t.route) {
+                        popUpTo("home") { saveState = true }
+                        launchSingleTop = true; restoreState = true
+=======
+>>>>>>> 92e7f02 (Tambah profil dan tema)
                 // Di halaman non-tab (profil, detail, pengaturan, dst.) bar nav hilang sepenuhnya.
                 AnimatedVisibility(
                     selected != null || route.isEmpty(),
@@ -271,6 +281,10 @@ private fun MainApp() {
                             popUpTo("home") { saveState = true }
                             launchSingleTop = true; restoreState = true
                         }
+<<<<<<< HEAD
+=======
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
                     }
                 }
             }
@@ -400,24 +414,71 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
 }
 
 /**
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+ * Tab bar kaca dengan pil indikator yang meluncur memakai pegas (.tabbar + .nav__pill).
+ * Di halaman non-tab ([collapsed]) bar menyusut dari kanan ke kiri menjadi bulatan berisi tombol Home;
+ * sel Home tetap di tempat, hanya sisi kanan yang menyusut dengan pegas lentur.
+=======
+>>>>>>> 92e7f02 (Tambah profil dan tema)
  * Tab bar kaca berbentuk kapsul dengan pil indikator yang meluncur memakai pegas.
  * Saat [collapsed] bar menyusut pelan dari kanan ke kiri menjadi bulatan berisi tombol Home;
  * sel Home tidak bergerak, hanya sisi kanan yang menyusut dengan pegas lentur.
  * Keempat sel sama lebar dan jaraknya sama (kiri/kanan = padding, antar-sel = rata).
+<<<<<<< HEAD
+=======
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
  */
 @Composable
 private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, onSelect: (NavTab) -> Unit) {
     val idx = tabs.indexOfFirst { it.match == selected }
+<<<<<<< HEAD
+    // 1 = penuh, 0 = bulatan. Pegas lembut & pelan, sedikit memantul supaya terasa lentur.
+=======
+<<<<<<< HEAD
+    // 1 = penuh, 0 = bulatan. Pegas sedikit memantul supaya terasa lentur.
+>>>>>>> 92e7f02 (Tambah profil dan tema)
+    val p by animateFloatAsState(
+        if (collapsed) 0f else 1f,
+        spring(dampingRatio = .75f, stiffness = 70f), label = "barP",
+    )
+<<<<<<< HEAD
+    val cellW = 54.dp
+=======
+    val homeW = 52.dp
+=======
     // 1 = penuh, 0 = bulatan. Pegas lembut & pelan, sedikit memantul supaya terasa lentur.
     val p by animateFloatAsState(
         if (collapsed) 0f else 1f,
         spring(dampingRatio = .75f, stiffness = 70f), label = "barP",
     )
     val cellW = 54.dp
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
     val cellH = 52.dp
     val pad = 5.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullW = maxWidth
+<<<<<<< HEAD
+        val circleW = cellW + pad * 2
+=======
+<<<<<<< HEAD
+        val circleW = homeW + pad * 2
+>>>>>>> 92e7f02 (Tambah profil dan tema)
+        val barW = (circleW + (fullW - circleW) * p).coerceIn(circleW - 6.dp, fullW)
+        val shape = RoundedCornerShape(50)
+        // Lebar isi selalu penuh; bar hanya "jendela" yang memotong dari kanan.
+        val innerW = fullW - pad * 2
+<<<<<<< HEAD
+        val step = (innerW - cellW) / (tabs.size - 1)
+        fun cellX(i: Int) = step * i
+=======
+        val otherW = (innerW - homeW) / (tabs.size - 1)
+        fun cellX(i: Int) = if (i <= 0) 0.dp else homeW + otherW * (i - 1)
+        fun cellW(i: Int) = if (i == 0) homeW else otherW
+=======
         val circleW = cellW + pad * 2
         val barW = (circleW + (fullW - circleW) * p).coerceIn(circleW - 6.dp, fullW)
         val shape = RoundedCornerShape(50)
@@ -425,11 +486,30 @@ private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, on
         val innerW = fullW - pad * 2
         val step = (innerW - cellW) / (tabs.size - 1)
         fun cellX(i: Int) = step * i
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
 
         Box(Modifier.width(barW).liquid(shape)) {
             Box(Modifier.padding(pad).wrapContentWidth(Alignment.Start, unbounded = true).width(innerW).height(cellH)) {
                 val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow)
                 val x by animateDpAsState(cellX(idx.coerceAtLeast(0)), spec, label = "pill")
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+                val w by animateDpAsState(cellW(idx.coerceAtLeast(0)), spec, label = "pillW")
+>>>>>>> 92e7f02 (Tambah profil dan tema)
+                val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
+                Box(
+                    Modifier.offset(x = x).width(cellW).height(cellH).graphicsLayer { this.alpha = alpha }
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.linearGradient(listOf(hl(.17f), hl(.05f)), start = Offset.Zero, end = Offset.Infinite)),
+                )
+                tabs.forEachIndexed { n, t ->
+<<<<<<< HEAD
+                    val color by animateColorAsState(if (n == idx) Fg else Text2, label = "tabC")
+=======
+                    val color by animateColorAsState(if (n == idx) Color.White else Text2, label = "tabC")
+=======
                 val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
                 Box(
                     Modifier.offset(x = x).width(cellW).height(cellH).graphicsLayer { this.alpha = alpha }
@@ -438,12 +518,22 @@ private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, on
                 )
                 tabs.forEachIndexed { n, t ->
                     val color by animateColorAsState(if (n == idx) Fg else Text2, label = "tabC")
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
                     // Sel Home selalu aktif; sel lain hanya bisa diketuk saat bar terbuka.
                     val canTap = n == 0 || !collapsed
                     // Label Home memudar & menutup saat bulat, supaya ikon tepat di tengah.
                     val labelP = if (n == 0) p.coerceIn(0f, 1f) else 1f
                     Column(
+<<<<<<< HEAD
                         Modifier.offset(x = cellX(n)).width(cellW).height(cellH)
+=======
+<<<<<<< HEAD
+                        Modifier.offset(x = cellX(n)).width(cellW(n)).height(cellH)
+=======
+                        Modifier.offset(x = cellX(n)).width(cellW).height(cellH)
+>>>>>>> d114f41 (tema)
+>>>>>>> 92e7f02 (Tambah profil dan tema)
                             .graphicsLayer { if (n != 0) this.alpha = p.coerceIn(0f, 1f) }
                             .pressable(.9f, .9f, enabled = canTap) { onSelect(t) },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,

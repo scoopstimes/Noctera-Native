@@ -111,7 +111,7 @@ fun ProfileScreen() {
         // ---------- Hero ----------
         Box(
             Modifier.fillMaxWidth().drawBehind {
-                drawRect(Brush.radialGradient(listOf(Color(0x26FFFFFF), Color.Transparent), center = Offset(size.width / 2, size.height * .3f), radius = size.width * .85f))
+                drawRect(Brush.radialGradient(listOf(hl(.15f), Color.Transparent), center = Offset(size.width / 2, size.height * .3f), radius = size.width * .85f))
             }.padding(top = 10.dp, bottom = 4.dp),
         ) {
             IconBtn(Ico.Sliders, "Pengaturan", Modifier.align(Alignment.TopEnd).padding(end = 12.dp), size = 44.dp, glass = true) { a.navigate("settings") }
@@ -175,7 +175,7 @@ private fun AvatarHero(avatar: AvatarActions) {
     ) {
         Box(
             Modifier.fillMaxSize().drawBehind {
-                val ring = Brush.sweepGradient(listOf(Color(0x00FFFFFF), Color(0xD9FFFFFF), Color(0x00FFFFFF), Color(0x40FFFFFF), Color(0x00FFFFFF)))
+                val ring = Brush.sweepGradient(listOf(hl(0f), hl(.85f), hl(0f), hl(.25f), hl(0f)))
                 rotate(if (rm) 0f else angle) {
                     drawCircle(ring, radius = size.minDimension / 2 - 2.dp.toPx(), style = Stroke(3.dp.toPx()))
                 }
@@ -188,7 +188,7 @@ private fun AvatarHero(avatar: AvatarActions) {
         Box(
             Modifier.align(Alignment.BottomEnd).padding(10.dp).size(38.dp)
                 .pressable(.85f, .85f, onClick = avatar.pick)
-                .clip(CircleShape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD6D6D6)))),
+                .clip(CircleShape).background(Brush.verticalGradient(listOf(Fg, Fg2))),
             contentAlignment = Alignment.Center,
         ) { Icon(Ico.Camera, "Ganti foto profil", Modifier.size(19.dp), tint = Ink) }
     }

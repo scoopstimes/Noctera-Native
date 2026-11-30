@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -110,7 +111,7 @@ fun Art(src: String, videoId: String, size: Int, modifier: Modifier = Modifier, 
     val ctx = LocalContext.current
     val candidates = remember(src, videoId, size) { artCandidates(src, size, videoId) }
     var idx by remember(candidates) { mutableIntStateOf(0) }
-    Box(modifier.clip(shape).background(ArtPlaceholder).border(1.dp, Color(0x17FFFFFF), shape)) {
+    Box(modifier.clip(shape).background(ArtPlaceholder).border(1.dp, Line, shape)) {
         if (idx < candidates.size) {
             AsyncImage(
                 model = remember(candidates[idx]) { ImageRequest.Builder(ctx).data(candidates[idx]).crossfade(250).build() },
@@ -137,10 +138,10 @@ fun LyButton(
     enabled: Boolean = true, hPad: Dp = 22.dp, gap: Dp = 9.dp, onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(99.dp)
-    val fg = if (ghost) Color.White else Ink
+    val fg = if (ghost) Fg else Ink
     Row(
         modifier.heightIn(min = 44.dp)
-            .then(if (ghost) Modifier.liquid(shape) else Modifier.clip(shape).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD6D6D6)))))
+            .then(if (ghost) Modifier.liquid(shape) else Modifier.clip(shape).background(Brush.verticalGradient(listOf(Fg, Fg2))))
             .pressable(enabled = enabled, onClick = onClick)
             .padding(horizontal = hPad),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -154,7 +155,7 @@ fun LyButton(
 @Composable
 fun IconBtn(
     icon: ImageVector, desc: String, modifier: Modifier = Modifier, size: Dp = 40.dp, iconSize: Dp = 20.dp,
-    tint: Color = Color.White, glass: Boolean = false, onClick: () -> Unit,
+    tint: Color = LocalContentColor.current, glass: Boolean = false, onClick: () -> Unit,
 ) {
     Box(
         modifier.size(size).then(if (glass) Modifier.clip(CircleShape).background(Glass).border(1.dp, Line, CircleShape) else Modifier)
@@ -171,7 +172,7 @@ fun TrackRow(item: Item, current: Boolean, number: Int? = null, index: Int = 0, 
     Row(
         Modifier.fillMaxWidth().staggerIn(index, "t${item.key}").clip(shape)
             .then(
-                if (current) Modifier.background(Brush.horizontalGradient(listOf(Color(0x21FFFFFF), Color(0x06FFFFFF)))) else Modifier,
+                if (current) Modifier.background(Brush.horizontalGradient(listOf(hl(.13f), hl(.02f)))) else Modifier,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -190,7 +191,7 @@ fun TrackRow(item: Item, current: Boolean, number: Int? = null, index: Int = 0, 
             if (current) { EqBars(playing); Spacer(Modifier.width(8.dp)) }
             if (item.duration > 0) Text(fmtTime(item.duration), color = Text2, fontSize = 13.sp, style = TextStyle(fontFeatureSettings = "tnum"))
         }
-        IconBtn(Ico.More, "Opsi untuk ${item.title}", tint = Color.White, onClick = onMore)
+        IconBtn(Ico.More, "Opsi untuk ${item.title}", tint = Fg, onClick = onMore)
     }
 }
 
@@ -274,7 +275,7 @@ private fun Tile(i: Item, modifier: Modifier, onClick: () -> Unit) {
         Art(i, 300, Modifier.fillMaxSize(), shape)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.35f to Color.Transparent, 1f to Color(0xE0000000))))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-            Text(i.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+            Text(i.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = Color.White)
             Text(i.artist.ifEmpty { "Playlist" }, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFCCCCCC), fontSize = 13.5.sp)
         }
     }
@@ -337,7 +338,7 @@ fun StateBox(title: String, message: String, actionLabel: String? = null, onActi
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (selected) Hi else Surface, label = "chipBg")
-    val fg by animateColorAsState(if (selected) Ink else Color.White, label = "chipFg")
+    val fg by animateColorAsState(if (selected) Ink else Fg, label = "chipFg")
     val shape = RoundedCornerShape(99.dp)
     Text(
         label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,

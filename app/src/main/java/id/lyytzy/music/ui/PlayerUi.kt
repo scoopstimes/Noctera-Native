@@ -80,7 +80,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
     ) {
         val t = last ?: return@AnimatedVisibility
         val shape = RoundedCornerShape(50)
-        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).liquid(shape, Color(0x26FFFFFF)).pressable(.98f, .98f, onClick = onExpand)) {
+        Box(Modifier.fillMaxWidth().padding(bottom = 8.dp).liquid(shape, Line).pressable(.98f, .98f, onClick = onExpand)) {
             Row(Modifier.padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Art(t, 160, Modifier.size(50.dp).spinning(s.playing), CircleShape)
                 Spacer(Modifier.width(13.dp))
@@ -88,11 +88,11 @@ fun MiniPlayer(onExpand: () -> Unit) {
                     Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (s.failed) s.message.ifEmpty { "Gagal diputar" } else if (s.loading) "Memuat…" else t.artist,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFEDEDED), fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (Pal.light) Text2 else Color(0xFFEDEDED), fontSize = 13.sp,
                     )
                 }
                 Box(Modifier.size(44.dp).pressable(.85f, .85f) { Player.toggle() }, contentAlignment = Alignment.Center) {
-                    if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(22.dp), color = White, strokeWidth = 2.dp)
+                    if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(22.dp), color = Fg, strokeWidth = 2.dp)
                     else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(24.dp))
                 }
                 IconBtn(Ico.Next, "Berikutnya", size = 44.dp, iconSize = 24.dp) { Player.next() }
@@ -100,7 +100,7 @@ fun MiniPlayer(onExpand: () -> Unit) {
             val frac = if (p.duration > 0) (p.position / p.duration).coerceIn(0f, 1f) else 0f
             Box(
                 Modifier.align(Alignment.BottomStart).padding(horizontal = 30.dp).fillMaxWidth().height(2.dp)
-                    .graphicsLayer { scaleX = frac; transformOrigin = TransformOrigin(0f, .5f) }.background(White),
+                    .graphicsLayer { scaleX = frac; transformOrigin = TransformOrigin(0f, .5f) }.background(Fg),
             )
         }
     }
@@ -160,7 +160,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             IconBtn(Ico.Down, "Perkecil", onClick = onClose)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.width(44.dp).height(5.dp).clip(CircleShape).background(Color(0x4DFFFFFF)))
-                Text("SEDANG DIPUTAR", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, color = Text2)
+                Text("SEDANG DIPUTAR", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, color = DText2)
                 Text("LYYT’ZY Music", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tint)
             }
             IconBtn(Ico.Share, "Bagikan lagu") { a.share(t) }
@@ -208,13 +208,13 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             val pop by animateFloatAsState(if (fav) 1f else 0f, spring(dampingRatio = .35f, stiffness = Spring.StiffnessMedium), label = "pop")
             IconBtn(
                 if (fav) Ico.HeartFill else Ico.Heart, "Favorit", Modifier.graphicsLayer { val k = 1f + .25f * pop; scaleX = k; scaleY = k },
-                tint = if (fav) White else Text2,
+                tint = if (fav) White else DText2,
             ) { a.toast(if (Library.toggle(t)) "Ditambahkan ke Favorites" else "Dihapus dari Favorites") }
         }
         if (s.failed || s.loading) {
             Text(
                 if (s.failed) s.message.ifEmpty { "Audio gagal dimuat." } else "Memuat audio…",
-                color = Text2, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
+                color = DText2, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
             )
         }
         val badges = listOf(t.album, t.genre, if (t.duration > 0) fmtTime(t.duration) else "").filter { it.isNotEmpty() }
@@ -243,9 +243,9 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
                 },
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = Text2, style = TextStyle(fontFeatureSettings = "tnum"))
+                Text(fmtTime(drag?.let { it * dur } ?: p.position), fontSize = 12.sp, color = DText2, style = TextStyle(fontFeatureSettings = "tnum"))
                 Spacer(Modifier.weight(1f))
-                Text(fmtTime(dur), fontSize = 12.sp, color = Text2, style = TextStyle(fontFeatureSettings = "tnum"))
+                Text(fmtTime(dur), fontSize = 12.sp, color = DText2, style = TextStyle(fontFeatureSettings = "tnum"))
             }
         }
 
@@ -254,15 +254,15 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             Box(
                 Modifier.size(50.dp).clip(CircleShape).background(if (s.shuffle) Color(0x1FFFFFFF) else Color.Transparent).pressable(.85f, .85f) { Player.toggleShuffle() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Ico.Shuffle, "Acak", Modifier.size(25.dp), tint = if (s.shuffle) White else Text2) }
+            ) { Icon(Ico.Shuffle, "Acak", Modifier.size(25.dp), tint = if (s.shuffle) White else DText2) }
             IconBtn(Ico.Prev, "Sebelumnya", size = 50.dp, iconSize = 25.dp) { Player.prev() }
             Box(
                 Modifier.size(72.dp).shadow(18.dp, CircleShape, ambientColor = tint, spotColor = tint.copy(alpha = .6f)).clip(CircleShape).background(White)
                     .pressable(.92f, .92f) { Player.toggle() },
                 contentAlignment = Alignment.Center,
             ) {
-                if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(30.dp), color = Ink, strokeWidth = 3.dp)
-                else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(30.dp), tint = Ink)
+                if (s.loading && !s.playing) CircularProgressIndicator(Modifier.size(30.dp), color = DInk, strokeWidth = 3.dp)
+                else Icon(if (s.playing) Ico.Pause else Ico.Play, if (s.playing) "Jeda" else "Putar", Modifier.size(30.dp), tint = DInk)
             }
             IconBtn(Ico.Next, "Berikutnya", size = 50.dp, iconSize = 25.dp) { Player.next() }
             Box(
@@ -271,7 +271,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             ) {
                 Icon(
                     Ico.Repeat, "Ulangi: ${when (s.repeat) { Repeat.OFF -> "mati"; Repeat.ALL -> "semua"; Repeat.ONE -> "satu lagu" }}",
-                    Modifier.size(25.dp), tint = if (s.repeat != Repeat.OFF) White else Text2,
+                    Modifier.size(25.dp), tint = if (s.repeat != Repeat.OFF) White else DText2,
                 )
                 if (s.repeat == Repeat.ONE) Text("1", Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
@@ -284,7 +284,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
         LaunchedEffect(sleepEnd) { while (sleepEnd > 0) { now = System.currentTimeMillis(); delay(15_000) } }
         val left = ((sleepEnd - now) / 60_000L + 1).coerceAtLeast(1)
         Row(
-            Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5).liquid(RoundedCornerShape(26.dp)).padding(5.dp),
+            Modifier.fillMaxWidth().padding(bottom = 12.dp).staggerIn(5).liquid(RoundedCornerShape(26.dp), Color(0x1FFFFFFF), dark = true).padding(5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             @Composable
@@ -310,7 +310,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
 @Composable
 private fun SleepSheet(active: Boolean, onDismiss: () -> Unit) {
     val a = LocalActions.current
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF161616)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1, contentColor = Fg) {
         Text("Waktu tidur", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text("Pemutaran dijeda otomatis setelah waktu yang dipilih.", Modifier.padding(horizontal = 20.dp), color = Text2, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
@@ -334,7 +334,7 @@ private fun SleepSheet(active: Boolean, onDismiss: () -> Unit) {
 @Composable
 fun QueueSheet(onDismiss: () -> Unit) {
     val s by Player.state.collectAsState()
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF161616)) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surface1, contentColor = Fg) {
         Text("Antrean", Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         if (s.queue.isEmpty()) StateBox("Antrean kosong", "Putar lagu untuk mengisi antrean.")
         else LazyColumn(Modifier.heightIn(max = 560.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
