@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

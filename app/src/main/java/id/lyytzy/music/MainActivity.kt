@@ -1,4 +1,4 @@
-package id.lyytzy.music
+package com.januplatforms.noctera
 
 import android.Manifest
 import android.content.ComponentName

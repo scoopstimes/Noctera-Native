@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography

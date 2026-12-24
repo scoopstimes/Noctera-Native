@@ -1,4 +1,4 @@
-package id.lyytzy.music.player
+package com.januplatforms.noctera.player
 
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player as M3Player

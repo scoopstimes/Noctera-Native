@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -43,11 +43,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.lyytzy.music.data.Item
-import id.lyytzy.music.data.LyricLine
-import id.lyytzy.music.data.Lyrics
-import id.lyytzy.music.data.LyricsResult
-import id.lyytzy.music.player.Player
+import com.januplatforms.noctera.data.Item
+import com.januplatforms.noctera.data.LyricLine
+import com.januplatforms.noctera.data.Lyrics
+import com.januplatforms.noctera.data.LyricsResult
+import com.januplatforms.noctera.player.Player
 import kotlinx.coroutines.CancellationException
 
 private val Dim = Color(0xFF5E5E66)

@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -25,8 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.lyytzy.music.data.Api
-import id.lyytzy.music.data.Library
+import com.januplatforms.noctera.data.Api
+import com.januplatforms.noctera.data.Library
 
 /** Halaman detail lagu / album / artis / playlist. */
 @Composable

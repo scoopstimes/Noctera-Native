@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest

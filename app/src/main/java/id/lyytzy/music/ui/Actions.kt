@@ -1,7 +1,7 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import id.lyytzy.music.data.Item
+import com.januplatforms.noctera.data.Item
 
 /** Aksi lintas-layar yang disediakan App() (navigasi, putar, menu, dialog, toast). */
 class Actions(

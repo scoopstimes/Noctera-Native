@@ -1,4 +1,4 @@
-package id.lyytzy.music.data
+package com.januplatforms.noctera.data
 
 import org.json.JSONArray
 import org.json.JSONObject

@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -51,10 +51,10 @@ import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import id.lyytzy.music.data.Item
-import id.lyytzy.music.data.Library
-import id.lyytzy.music.player.Player
-import id.lyytzy.music.player.Repeat
+import com.januplatforms.noctera.data.Item
+import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.player.Player
+import com.januplatforms.noctera.player.Repeat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext

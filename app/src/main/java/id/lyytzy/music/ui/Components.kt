@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import id.lyytzy.music.data.Item
-import id.lyytzy.music.player.Player
+import com.januplatforms.noctera.data.Item
+import com.januplatforms.noctera.player.Player
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

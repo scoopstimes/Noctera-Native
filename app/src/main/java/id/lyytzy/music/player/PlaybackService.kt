@@ -1,12 +1,12 @@
-package id.lyytzy.music.player
+package com.januplatforms.noctera.player
 
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import id.lyytzy.music.MainActivity
-import id.lyytzy.music.R
+import com.januplatforms.noctera.MainActivity
+import com.januplatforms.noctera.R
 
 /**
  * Service foreground standar Media3: notifikasi media, kontrol layar kunci/Bluetooth,

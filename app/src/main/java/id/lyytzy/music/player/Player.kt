@@ -1,4 +1,4 @@
-package id.lyytzy.music.player
+package com.januplatforms.noctera.player
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -17,11 +17,11 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import id.lyytzy.music.data.Api
-import id.lyytzy.music.data.Stream
+import com.januplatforms.noctera.data.Api
+import com.januplatforms.noctera.data.Stream
 import okhttp3.OkHttpClient
-import id.lyytzy.music.data.Item
-import id.lyytzy.music.data.Library
+import com.januplatforms.noctera.data.Item
+import com.januplatforms.noctera.data.Library
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +128,7 @@ object Player {
         exo0 = ExoPlayer.Builder(app)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http)))
             .setAudioAttributes(mediaAttrs, !playDuringCalls)
-            .setHandleAudioBecomingNoisy(id.lyytzy.music.data.Settings.pauseOnUnplug.value)
+            .setHandleAudioBecomingNoisy(com.januplatforms.noctera.data.Settings.pauseOnUnplug.value)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build().also { it.addListener(listener) }
         restore()

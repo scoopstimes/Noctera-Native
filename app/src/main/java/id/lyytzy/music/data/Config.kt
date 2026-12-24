@@ -1,4 +1,4 @@
-package id.lyytzy.music.data
+package com.januplatforms.noctera.data
 
 object Config {
     /** Project URL Supabase (Project Settings → API), tanpa garis miring di akhir. Contoh: "https://abcdefgh.supabase.co" */

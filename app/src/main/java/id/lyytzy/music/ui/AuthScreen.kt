@@ -1,4 +1,4 @@
-package id.lyytzy.music.ui
+package com.januplatforms.noctera.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import id.lyytzy.music.R
-import id.lyytzy.music.data.Auth
-import id.lyytzy.music.data.AvatarImage
-import id.lyytzy.music.data.Config
+import com.januplatforms.noctera.R
+import com.januplatforms.noctera.data.Auth
+import com.januplatforms.noctera.data.AvatarImage
+import com.januplatforms.noctera.data.Config
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

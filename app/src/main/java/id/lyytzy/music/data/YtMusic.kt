@@ -1,4 +1,4 @@
-package id.lyytzy.music.data
+package com.januplatforms.noctera.data
 
 import com.metrolist.innertubex.InnerTube
 import com.metrolist.innertubex.cipher.PlayerConfigRepository

@@ -1,4 +1,4 @@
-package id.lyytzy.music.player
+package com.januplatforms.noctera.player
 
 import android.net.Uri
 import androidx.media3.common.C
