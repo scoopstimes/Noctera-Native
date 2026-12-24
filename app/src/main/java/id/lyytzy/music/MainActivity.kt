@@ -36,7 +36,10 @@ class MainActivity : ComponentActivity() {
 
         // Menyambung ke PlaybackService supaya Media3 menjalankannya sebagai foreground service
         // (notifikasi + playback di latar belakang) begitu lagu diputar.
-        controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
+        controller = MediaController.Builder(
+            this,
+            SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        ).buildAsync()
 
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
 

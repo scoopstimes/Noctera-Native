@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,13 +20,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.lyytzy.music.data.Api
-import id.lyytzy.music.data.Item
 import id.lyytzy.music.data.Library
 
 /** Halaman detail lagu / album / artis / playlist. */
@@ -49,7 +42,13 @@ fun DetailScreen(type: String, id: String) {
                 Column {
                     Column(
                         Modifier.fillMaxWidth().padding(top = 20.dp).staggerIn(0).drawBehind {
-                            drawRect(Brush.radialGradient(listOf(hl(.13f), Color.Transparent), center = Offset(size.width / 2, size.height * .25f), radius = size.width * .8f))
+                            drawRect(
+                                Brush.radialGradient(
+                                    listOf(hl(.13f), Color.Transparent),
+                                    center = Offset(size.width / 2, size.height * .25f),
+                                    radius = size.width * .8f,
+                                )
+                            )
                         }.padding(horizontal = PadX),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {

@@ -4,17 +4,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -43,7 +41,7 @@ fun SearchScreen() {
     LaunchedEffect(q, filter, attempt) {
         results = null
         if (q.length < 2) return@LaunchedEffect
-        delay(400) // debounce
+        delay(400)
         results = try { Result.success(Api.search(q, filter, 20)) }
         catch (e: CancellationException) { throw e }
         catch (e: Exception) { Result.failure(e) }
@@ -67,7 +65,7 @@ fun SearchScreen() {
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { commit(query); kb?.hide() }),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(99.dp),
+            shape = RoundedCornerShape(99.dp),
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = PadX)) {
             items(Filters) { (k, l) -> Chip(l, k == filter) { filter = k } }
@@ -97,10 +95,7 @@ fun SearchScreen() {
                     r == null -> item { SkeletonRows() }
                     r.isFailure -> item { StateBox("Pencarian gagal", r.exceptionOrNull()?.message.orEmpty(), "Coba lagi") { attempt++ } }
                     r.getOrThrow().isEmpty() -> item { StateBox("Tidak ada hasil", "Tidak ditemukan untuk “$q”. Periksa ejaan atau ganti kategori.") }
-                    filter == "song" -> item {
-                        val list = r.getOrThrow()
-                        TrackList(list)
-                    }
+                    filter == "song" -> item { TrackList(r.getOrThrow()) }
                     else -> item { CardGrid(r.getOrThrow(), if (filter == "artist") 3 else 2) }
                 }
             }

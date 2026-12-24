@@ -8,12 +8,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,14 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,11 +34,9 @@ import id.lyytzy.music.data.Api
 import id.lyytzy.music.data.Item
 import id.lyytzy.music.data.Library
 import id.lyytzy.music.player.Player
-import androidx.compose.foundation.shape.CircleShape
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-/** Kata kunci penyusun beranda (katalog tidak punya endpoint "trending"). */
 private object Seeds {
     const val hero = "the weeknd"; const val songs = "top hits"; const val albums = "taylor swift"
     const val artists = "coldplay"; const val playlists = "chill"
@@ -53,7 +49,6 @@ private fun greeting(): String {
     return when { h < 11 -> "Selamat pagi"; h < 15 -> "Selamat siang"; h < 18 -> "Selamat sore"; else -> "Selamat malam" }
 }
 
-// ---------- Beranda ----------
 @Composable
 fun HomeScreen() {
     val a = LocalActions.current
@@ -128,7 +123,6 @@ private fun Hero(items: List<Item>) {
     }
 }
 
-// ---------- Explore & Discover ----------
 @Composable
 fun ExploreScreen(mood: String) {
     val a = LocalActions.current
@@ -158,7 +152,6 @@ fun ExploreScreen(mood: String) {
     }
 }
 
-/** Bagian lagu Explore: kartu unggulan besar, lalu lagu lain dalam kolom yang digeser ke samping. */
 @Composable
 private fun ExploreSongs(mood: String, songs: List<Item>) {
     val a = LocalActions.current
@@ -223,7 +216,6 @@ fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyCol
     }
 }
 
-// ---------- Library ----------
 @Composable
 fun LibraryScreen(tab: String) {
     val a = LocalActions.current
@@ -317,7 +309,6 @@ fun MineScreen(id: String) {
     }
 }
 
-// ---------- Diagnostik ----------
 @Composable
 fun DiagnosticsScreen() {
     val a = LocalActions.current
@@ -328,7 +319,7 @@ fun DiagnosticsScreen() {
     var value by remember { mutableStateOf("the weeknd") }
     var output by remember { mutableStateOf("Belum ada respons.") }
     var busy by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomInset.current + 24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomInset(24.dp))) {
         PageHead("Diagnostik API", "Lihat JSON asli dari server. Salin hasilnya bila ada data yang tidak tampil.")
         val playCalls by id.lyytzy.music.player.Player.playDuringCallsFlow.collectAsState()
         Row(Modifier.fillMaxWidth().padding(horizontal = PadX).padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {

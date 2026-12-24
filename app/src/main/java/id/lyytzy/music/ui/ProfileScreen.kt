@@ -107,7 +107,7 @@ fun ProfileScreen() {
     val avatar = rememberAvatarActions()
     val s = session ?: return
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottomPad())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomInset())) {
         // ---------- Hero ----------
         Box(
             Modifier.fillMaxWidth().drawBehind {

@@ -6,17 +6,17 @@ plugins {
 }
 
 android {
-    namespace = "id.lyytzy.music"
+    namespace = "com.januplatforms.noctera"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "id.lyytzy.music"
+        applicationId = "com.januplatforms.noctera"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "1.32"
     }
 
     buildTypes {
