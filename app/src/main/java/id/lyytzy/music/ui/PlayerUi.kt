@@ -389,13 +389,38 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
                 spring(dampingRatio = .4f, stiffness = Spring.StiffnessMedium),
                 label = "pop",
             )
-            IconBtn(
-                if (fav) Ico.HeartFill else Ico.Heart,
-                "Favorit",
-                Modifier.graphicsLayer { val k = 1f + .22f * pop; scaleX = k; scaleY = k },
-                tint = if (fav) White else Color(0xA6FFFFFF),
-            ) { a.toast(if (Library.toggle(t)) "Ditambahkan ke Favorites" else "Dihapus dari Favorites") }
-            IconBtn(Ico.More, "Opsi lagu", tint = White) { a.menu(t, null) }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(if (fav) Color(0x2EFFFFFF) else Color(0x1AFFFFFF))
+                    .border(0.75.dp, Color(0x2CFFFFFF), CircleShape)
+                    .graphicsLayer { val k = 1f + .18f * pop; scaleX = k; scaleY = k }
+                    .pressable(.88f, .88f) {
+                        a.toast(if (Library.toggle(t)) "Ditambahkan ke Favorites" else "Dihapus dari Favorites")
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (fav) Ico.HeartFill else Ico.Heart,
+                    "Favorit",
+                    Modifier.size(18.dp),
+                    tint = if (fav) White else Color(0xCCFFFFFF),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x1AFFFFFF))
+                    .border(0.75.dp, Color(0x2CFFFFFF), CircleShape)
+                    .pressable(.88f, .88f) { a.menu(t, null) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Ico.More, "Opsi lagu", Modifier.size(18.dp), tint = White)
+            }
         }
 
         if (s.failed || s.loading) {
@@ -477,21 +502,28 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             IconBtn(Ico.Prev, "Sebelumnya", size = 56.dp, iconSize = 34.dp, tint = White) { Player.prev() }
             Box(
                 Modifier
-                    .size(74.dp)
-                    .shadow(18.dp, CircleShape, ambientColor = Color.Black, spotColor = tint.copy(alpha = .5f))
+                    .size(72.dp)
+                    .shadow(16.dp, CircleShape, ambientColor = Color.Black, spotColor = tint.copy(alpha = .45f))
                     .clip(CircleShape)
-                    .background(White)
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0x36FFFFFF), Color(0x18FFFFFF))),
+                    )
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x22FFFFFF))),
+                        CircleShape,
+                    )
                     .pressable(.92f, .92f) { Player.toggle() },
                 contentAlignment = Alignment.Center,
             ) {
                 if (s.loading && !s.playing) {
-                    CircularProgressIndicator(Modifier.size(28.dp), color = DInk, strokeWidth = 3.dp)
+                    CircularProgressIndicator(Modifier.size(28.dp), color = White, strokeWidth = 2.8.dp)
                 } else {
                     Icon(
                         if (s.playing) Ico.Pause else Ico.Play,
                         if (s.playing) "Jeda" else "Putar",
-                        Modifier.size(34.dp),
-                        tint = DInk,
+                        Modifier.size(36.dp),
+                        tint = White,
                     )
                 }
             }
@@ -516,7 +548,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             }
         }
 
-        // Bar bawah: Waktu tidur | Lirik | Antrean
+        // Bar bawah ala Apple Music: tombol ikon mengambang yang bersih (Lirik | Tidur | Antrean)
         var showSleep by remember { mutableStateOf(false) }
         val sleepEnd by Player.sleepEnd.collectAsState()
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -527,44 +559,63 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             }
         }
         val left = ((sleepEnd - now) / 60_000L + 1).coerceAtLeast(1)
-        val barShape = RoundedCornerShape(24.dp)
 
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(bottom = 14.dp)
-                .clip(barShape)
-                .background(Color(0x22FFFFFF))
-                .background(Brush.verticalGradient(listOf(Color(0x1EFFFFFF), Color(0x06FFFFFF))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color(0x48FFFFFF), Color(0x18FFFFFF))), barShape)
-                .padding(4.dp),
+                .padding(top = 6.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             @Composable
-            fun Slot(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
-                Column(
+            fun AppleAction(
+                icon: ImageVector,
+                desc: String,
+                active: Boolean = false,
+                badge: String? = null,
+                onClick: () -> Unit,
+            ) {
+                Row(
                     Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(if (active) Color(0x24FFFFFF) else Color.Transparent)
-                        .pressable(.93f, .93f, onClick = onClick),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                        .height(42.dp)
+                        .clip(CircleShape)
+                        .background(if (active) Color(0x30FFFFFF) else Color(0x12FFFFFF))
+                        .border(
+                            0.75.dp,
+                            if (active) Color(0x55FFFFFF) else Color(0x20FFFFFF),
+                            CircleShape,
+                        )
+                        .pressable(.9f, .9f, onClick = onClick)
+                        .padding(horizontal = if (badge != null) 14.dp else 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(icon, null, Modifier.size(20.dp), tint = if (active) White else Color(0xD8FFFFFF))
-                    Text(
-                        label,
-                        fontSize = 11.5.sp,
-                        color = if (active) White else Color(0xD8FFFFFF),
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 1.dp),
+                    Icon(
+                        icon,
+                        desc,
+                        Modifier.size(21.dp),
+                        tint = if (active) White else Color(0xBBFFFFFF),
                     )
+                    if (badge != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            badge,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = White,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
-            Slot(Ico.Moon, if (sleepEnd > 0) "$left mnt" else "Tidur", active = sleepEnd > 0) { showSleep = true }
-            Slot(Ico.Lyrics, "Lirik", onClick = onLyrics)
-            Slot(Ico.Queue, "Antrean", onClick = onQueue)
+            AppleAction(Ico.Lyrics, "Lirik", onClick = onLyrics)
+            AppleAction(
+                Ico.Moon,
+                "Waktu tidur",
+                active = sleepEnd > 0,
+                badge = if (sleepEnd > 0) "${left}m" else null,
+            ) { showSleep = true }
+            AppleAction(Ico.Queue, "Antrean", onClick = onQueue)
         }
         if (showSleep) SleepSheet(sleepEnd > 0) { showSleep = false }
         }

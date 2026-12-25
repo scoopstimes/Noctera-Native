@@ -108,13 +108,27 @@ fun ProfileScreen() {
     val s = session ?: return
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomInset())) {
+        // ---------- Header ----------
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = PadX).padding(top = 8.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Profil",
+                Modifier.weight(1f),
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.8).sp,
+            )
+            IconBtn(Ico.Sliders, "Pengaturan", size = 44.dp, glass = true) { a.navigate("settings") }
+        }
+
         // ---------- Hero ----------
         Box(
             Modifier.fillMaxWidth().drawBehind {
                 drawRect(Brush.radialGradient(listOf(hl(.15f), Color.Transparent), center = Offset(size.width / 2, size.height * .3f), radius = size.width * .85f))
             }.padding(top = 10.dp, bottom = 4.dp),
         ) {
-            IconBtn(Ico.Sliders, "Pengaturan", Modifier.align(Alignment.TopEnd).padding(end = 12.dp), size = 44.dp, glass = true) { a.navigate("settings") }
             Column(Modifier.fillMaxWidth().padding(horizontal = PadX), horizontalAlignment = Alignment.CenterHorizontally) {
                 AvatarHero(avatar)
                 Text(
@@ -132,7 +146,7 @@ fun ProfileScreen() {
             StatTile(lib.recent.size, "Riwayat", Ico.Recent, 5, Modifier.weight(1f)) { a.navigate("recent") }
         }
         Text(
-            "${lib.album.size} album Â· ${lib.artist.size} artis tersimpan",
+            "${lib.album.size} album · ${lib.artist.size} artis tersimpan",
             Modifier.fillMaxWidth().padding(top = 12.dp).staggerIn(6), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
         )
 

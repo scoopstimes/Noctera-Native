@@ -1,7 +1,11 @@
 package com.januplatforms.noctera.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -12,9 +16,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -23,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.imageLoader
+import com.januplatforms.noctera.R
 import com.januplatforms.noctera.data.Auth
 import com.januplatforms.noctera.data.Library
 import com.januplatforms.noctera.data.Settings
@@ -34,7 +42,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val RepoUrl = "https://github.com/tratzy/lyytzy-music-android"
+private const val IgUrl = "https://instagram.com/"
+private const val TiktokUrl = "https://tiktok.com/"
+private const val DonateUrl = "https://januplayforms.netlify.app/donasi"
 
 /** Pengaturan: [section] null = menu utama, selain itu salah satu submenu. */
 @Composable
@@ -313,20 +323,101 @@ private fun AboutSettings() {
     val uri = LocalUriHandler.current
     val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "-" }
 
+    val devPhotoId = remember { ctx.resources.getIdentifier("foto_profil_dev", "drawable", ctx.packageName) }
+    val devBrandId = remember { ctx.resources.getIdentifier("logojanuplatforms", "drawable", ctx.packageName) }
+
     SettingsPage("Tentang", "") {
         Column(Modifier.fillMaxWidth().padding(horizontal = PadX).staggerIn(1), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("NOCTERA", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
-            Text("Music", color = Text2, fontSize = 16.sp, letterSpacing = 4.sp)
-            Text("Versi $version", Modifier.padding(top = 10.dp), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+            Image(
+                painterResource(R.drawable.noctera_logo), null,
+                Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text("NOCTERA", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
+            Text("Music", color = Text2, fontSize = 15.sp, letterSpacing = 4.sp)
+            Text("Versi $version", Modifier.padding(top = 6.dp), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
-        SettingsGroup("Informasi", 2) {
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PadX)
+                .padding(top = 20.dp)
+                .staggerIn(2)
+                .liquid(RoundedCornerShape(24.dp))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painterResource(if (devPhotoId != 0) devPhotoId else R.drawable.noctera_logo),
+                "Foto profil pengembang",
+                Modifier.size(82.dp).clip(CircleShape).border(1.5.dp, Color(0x4DFFFFFF), CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Halo, aku adalah seorang siswa gapyear yang mengisi waktu luang untuk menciptakan aplikasi yang bermanfaat bagi banyak orang.",
+                color = Fg,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
+            if (devBrandId != 0) {
+                Spacer(Modifier.height(12.dp))
+                Image(
+                    painterResource(devBrandId),
+                    "Janu Platforms",
+                    Modifier.height(22.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .glassLite(RoundedCornerShape(14.dp))
+                        .pressable(.95f, .95f) { uri.openUri(IgUrl) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("Instagram", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Fg)
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .glassLite(RoundedCornerShape(14.dp))
+                        .pressable(.95f, .95f) { uri.openUri(TiktokUrl) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("TikTok", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Fg)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Fg)
+                    .pressable(.96f, .96f) { uri.openUri(DonateUrl) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Traktir Donasi", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = Ink)
+            }
+        }
+
+        SettingsGroup("Informasi", 3) {
             SettingsRow(Ico.Info, "Lisensi", "GNU General Public License v3.0")
             SettingsDivider()
             SettingsRow(Ico.Lyrics, "Font", "Outfit — SIL Open Font License")
-            SettingsDivider()
-            SettingsRow(Ico.External, "Kode sumber", "github.com/tratzy/lyytzy-music-android") { uri.openUri(RepoUrl) }
         }
-        SettingsGroup("Pengembang", 3) {
+        SettingsGroup("Pengembang", 4) {
             SettingsRow(Ico.Explore, "Diagnostik API", "Lihat respons asli dari server") { a.navigate("diagnostik") }
         }
     }
