@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -26,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -255,17 +258,18 @@ private fun MainApp() {
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
             ) {
                 MiniPlayer { showNP = true }
-                // Di halaman non-tab (profil, detail, pengaturan, dst.) bar nav hilang sepenuhnya.
+                // Saat scroll ke bawah, nav bar turun & hilang halus sehingga mini player ikut turun ke bawah.
+                val showTabBar = !scrollCollapsed && (selected != null || route.isEmpty())
                 AnimatedVisibility(
-                    selected != null || route.isEmpty(),
-                    enter = slideInVertically(tween(420)) { it } + fadeIn(tween(420)),
-                    exit = slideOutVertically(tween(420)) { it } + fadeOut(tween(300)),
+                    visible = showTabBar,
+                    enter = expandVertically(
+                        spring(dampingRatio = .84f, stiffness = Spring.StiffnessMediumLow),
+                        expandFrom = Alignment.Bottom,
+                    ) + slideInVertically(spring(dampingRatio = .84f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Bottom) +
+                        slideOutVertically(tween(220)) { it } + fadeOut(tween(180)),
                 ) {
-                    TabBar(tabs, selected, collapsed = scrollCollapsed) { t ->
-                        if (scrollCollapsed) {
-                            scrollCollapsed = false
-                            if (t.match == selected) return@TabBar   // cukup melebarkan bar
-                        }
+                    TabBar(tabs, selected) { t ->
                         StaggerSeen.keys.clear()
                         nav.navigate(t.route) {
                             popUpTo("home") { saveState = true }
@@ -352,15 +356,21 @@ private fun Splash() {
                         .border(2.dp, Fg, CircleShape),
                 )
                 Image(
-                    painterResource(R.drawable.ic_logo), null,
-                    Modifier.size(112.dp).graphicsLayer { val k = .5f + .5f * logo.value; scaleX = k; scaleY = k; alpha = logo.value.coerceIn(0f, 1f); rotationZ = (1f - logo.value) * -25f },
+                    painterResource(R.drawable.noctera_logo), null,
+                    Modifier.size(112.dp).graphicsLayer {
+                        val k = .5f + .5f * logo.value
+                        scaleX = k; scaleY = k
+                        alpha = logo.value.coerceIn(0f, 1f)
+                        rotationZ = (1f - logo.value) * -18f
+                    }.clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(28.dp)),
+                    contentScale = ContentScale.Crop,
                 )
             }
             Column(
                 Modifier.align(Alignment.Center).padding(top = 230.dp).graphicsLayer { alpha = text.value; translationY = (1f - text.value) * 24.dp.toPx() },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("LYYT’ZY", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (2 + 4 * (1f - text.value)).sp)
+                Text("NOCTERA", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (2 + 4 * (1f - text.value)).sp)
                 Text("Music", fontSize = 15.sp, fontWeight = FontWeight.Light, color = Text2, letterSpacing = 4.sp)
             }
         }
@@ -386,10 +396,14 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
     ) {
         if (showBack) IconBtn(Ico.Back, "Kembali", Modifier.padding(end = 4.dp), onClick = onBack)
         Row(Modifier.weight(1f).pressable(.97f, .97f, onClick = onHome), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_logo), null, Modifier.size(40.dp))
+            Image(
+                painterResource(R.drawable.noctera_logo), null,
+                Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).border(1.dp, Line, RoundedCornerShape(11.dp)),
+                contentScale = ContentScale.Crop,
+            )
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("LYYT’ZY", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 19.sp)
+                Text("NOCTERA", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 19.sp, letterSpacing = .8.sp)
                 Text("Music", fontSize = 13.sp, fontWeight = FontWeight.Light, color = Text2, lineHeight = 13.sp)
             }
         }
@@ -403,61 +417,65 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
 }
 
 /**
- * Tab bar kaca berbentuk kapsul dengan pil indikator yang meluncur memakai pegas.
- * Saat [collapsed] bar menyusut pelan dari kanan ke kiri menjadi bulatan berisi tombol Home;
- * sel Home tidak bergerak, hanya sisi kanan yang menyusut dengan pegas lentur.
- * Keempat sel sama lebar dan jaraknya sama (kiri/kanan = padding, antar-sel = rata).
+ * Tab bar Liquid Glass gaya Apple Music: kapsul penuh dengan pil indikator kaca yang meluncur memakai pegas.
+ * Tidak lagi menyusut menjadi bulatan; saat digulir ke bawah, bar turun halus agar MiniPlayer ikut turun.
  */
 @Composable
-private fun TabBar(tabs: List<NavTab>, selected: String?, collapsed: Boolean, onSelect: (NavTab) -> Unit) {
+private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> Unit) {
     val idx = tabs.indexOfFirst { it.match == selected }
-    // 1 = penuh, 0 = bulatan. Pegas lembut & pelan, sedikit memantul supaya terasa lentur.
-    val p by animateFloatAsState(
-        if (collapsed) 0f else 1f,
-        spring(dampingRatio = .75f, stiffness = 70f), label = "barP",
-    )
-    val cellW = 54.dp
-    val cellH = 52.dp
+    val shape = RoundedCornerShape(28.dp)
+    val pillShape = RoundedCornerShape(23.dp)
+    val barH = 56.dp
     val pad = 5.dp
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fullW = maxWidth
-        val circleW = cellW + pad * 2
-        val barW = (circleW + (fullW - circleW) * p).coerceIn(circleW - 6.dp, fullW)
-        val shape = RoundedCornerShape(50)
-        // Lebar isi selalu penuh; bar hanya "jendela" yang memotong dari kanan.
-        val innerW = fullW - pad * 2
-        val step = (innerW - cellW) / (tabs.size - 1)
-        fun cellX(i: Int) = step * i
+    BoxWithConstraints(Modifier.fillMaxWidth().liquid(shape)) {
+        val innerW = maxWidth - pad * 2
+        val cellW = innerW / tabs.size
+        val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow)
+        val x by animateDpAsState(cellW * idx.coerceAtLeast(0), spec, label = "pill")
+        val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
 
-        Box(Modifier.width(barW).liquid(shape)) {
-            Box(Modifier.padding(pad).wrapContentWidth(Alignment.Start, unbounded = true).width(innerW).height(cellH)) {
-                val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .62f, stiffness = Spring.StiffnessMediumLow)
-                val x by animateDpAsState(cellX(idx.coerceAtLeast(0)), spec, label = "pill")
-                val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
-                Box(
-                    Modifier.offset(x = x).width(cellW).height(cellH).graphicsLayer { this.alpha = alpha }
-                        .clip(RoundedCornerShape(50))
-                        .background(Brush.linearGradient(listOf(hl(.17f), hl(.05f)), start = Offset.Zero, end = Offset.Infinite)),
-                )
+        Box(Modifier.padding(pad).fillMaxWidth().height(barH)) {
+            Box(
+                Modifier
+                    .offset(x = x)
+                    .width(cellW)
+                    .fillMaxHeight()
+                    .graphicsLayer { this.alpha = alpha }
+                    .clip(pillShape)
+                    .background(
+                        Brush.verticalGradient(
+                            if (Pal.light) listOf(Color(0xFFFFFFFF), Color(0xDDF0F0F5))
+                            else listOf(Color(0x36FFFFFF), Color(0x14FFFFFF)),
+                        ),
+                    )
+                    .border(
+                        0.75.dp,
+                        if (Pal.light) Color(0x24000000) else Color(0x38FFFFFF),
+                        pillShape,
+                    ),
+            )
+            Row(Modifier.fillMaxSize()) {
                 tabs.forEachIndexed { n, t ->
-                    val color by animateColorAsState(if (n == idx) Fg else Text2, label = "tabC")
-                    // Sel Home selalu aktif; sel lain hanya bisa diketuk saat bar terbuka.
-                    val canTap = n == 0 || !collapsed
-                    // Label Home memudar & menutup saat bulat, supaya ikon tepat di tengah.
-                    val labelP = if (n == 0) p.coerceIn(0f, 1f) else 1f
+                    val isSel = n == idx
+                    val color by animateColorAsState(if (isSel) Fg else Text2, label = "tabC")
                     Column(
-                        Modifier.offset(x = cellX(n)).width(cellW).height(cellH)
-                            .graphicsLayer { if (n != 0) this.alpha = p.coerceIn(0f, 1f) }
-                            .pressable(.9f, .9f, enabled = canTap) { onSelect(t) },
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .pressable(.92f, .92f) { onSelect(t) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(t.icon, t.label, Modifier.size(20.dp), tint = color)
-                        Box(Modifier.height((15 * labelP).dp).graphicsLayer { this.alpha = labelP }, contentAlignment = Alignment.TopCenter) {
-                            Text(
-                                t.label, fontSize = 11.sp, color = color, maxLines = 1, softWrap = false,
-                                modifier = Modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).padding(top = 2.dp),
-                            )
-                        }
+                        Icon(t.icon, t.label, Modifier.size(21.dp), tint = color)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            t.label,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium,
+                            color = color,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
             }

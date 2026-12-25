@@ -78,33 +78,45 @@ fun MiniPlayer(onExpand: () -> Unit) {
         exit = slideOutVertically { with(density) { 24.dp.roundToPx() } } + fadeOut(),
     ) {
         val t = last ?: return@AnimatedVisibility
-        val shape = RoundedCornerShape(24.dp)
-        val glassBg = if (Pal.light) Color(0xE6F7F7FA) else Color(0xCC1C1C1E)
-        val glassBorder = if (Pal.light) Color(0x26000000) else Color(0x29FFFFFF)
+        val tint = rememberArtTint(t)
+        val shape = RoundedCornerShape(22.dp)
 
         Box(
             Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
-                .clip(shape)
-                .background(glassBg)
-                .border(1.dp, glassBorder, shape)
+                .liquid(shape)
                 .pressable(.985f, .985f, onClick = onExpand),
         ) {
             Row(
-                Modifier.padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
+                Modifier.padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Art(t, 160, Modifier.size(46.dp), RoundedCornerShape(10.dp))
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .shadow(8.dp, RoundedCornerShape(11.dp), ambientColor = Color.Black, spotColor = tint.copy(alpha = .45f))
+                        .border(0.75.dp, Color(0x28FFFFFF), RoundedCornerShape(11.dp)),
+                ) {
+                    Art(t, 160, Modifier.fillMaxSize(), RoundedCornerShape(11.dp))
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        t.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            t.title,
+                            Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-.2).sp,
+                        )
+                        if (s.playing) {
+                            Spacer(Modifier.width(7.dp))
+                            EqBars(playing = true, color = if (Pal.light) Fg else tint)
+                        }
+                    }
                     Text(
                         when {
                             s.failed -> s.message.ifEmpty { "Gagal diputar" }
@@ -117,21 +129,28 @@ fun MiniPlayer(onExpand: () -> Unit) {
                         fontSize = 12.5.sp,
                     )
                 }
+                Spacer(Modifier.width(6.dp))
                 Box(
-                    Modifier.size(42.dp).pressable(.85f, .85f) { Player.toggle() },
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (Pal.light) Color(0x14000000) else Color(0x1EFFFFFF))
+                        .pressable(.86f, .86f) { Player.toggle() },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (s.loading && !s.playing) {
-                        CircularProgressIndicator(Modifier.size(20.dp), color = Fg, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(18.dp), color = Fg, strokeWidth = 2.dp)
                     } else {
                         Icon(
                             if (s.playing) Ico.Pause else Ico.Play,
                             if (s.playing) "Jeda" else "Putar",
-                            Modifier.size(24.dp),
+                            Modifier.size(22.dp),
+                            tint = Fg,
                         )
                     }
                 }
-                IconBtn(Ico.Next, "Berikutnya", size = 42.dp, iconSize = 24.dp) { Player.next() }
+                Spacer(Modifier.width(4.dp))
+                IconBtn(Ico.Next, "Berikutnya", size = 40.dp, iconSize = 22.dp) { Player.next() }
             }
 
             val frac = if (p.duration > 0) (p.position / p.duration).coerceIn(0f, 1f) else 0f
@@ -140,13 +159,13 @@ fun MiniPlayer(onExpand: () -> Unit) {
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .height(2.5.dp)
-                    .background(Fg.copy(alpha = .12f)),
+                    .background(Fg.copy(alpha = .10f)),
             ) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { scaleX = frac; transformOrigin = TransformOrigin(0f, .5f) }
-                        .background(Fg.copy(alpha = .85f)),
+                        .background(Brush.horizontalGradient(listOf(tint.copy(alpha = .9f), Fg.copy(alpha = .95f)))),
                 )
             }
         }
@@ -217,20 +236,35 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
     val frac = if (dur > 0) (p.position / dur).coerceIn(0f, 1f) else 0f
 
     val bgBrush = Brush.verticalGradient(
-        0f to tint.copy(alpha = .42f),
-        .52f to Color(0xFF141418),
-        1f to Color(0xFF09090B),
+        0f to tint.copy(alpha = .48f),
+        .45f to Color(0xFF131319),
+        1f to Color(0xFF08080A),
     )
 
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF09090B))
-            .background(bgBrush)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .background(Color(0xFF08080A))
+            .background(bgBrush),
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(440.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(tint.copy(alpha = .34f), Color.Transparent),
+                        radius = 750f,
+                    ),
+                ),
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
+        ) {
         // Grabber + konteks
         Column(
             Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
@@ -238,10 +272,10 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
         ) {
             Box(
                 Modifier
-                    .width(38.dp)
+                    .width(40.dp)
                     .height(5.dp)
                     .clip(CircleShape)
-                    .background(Color(0x55FFFFFF))
+                    .background(Color(0x5EFFFFFF))
                     .clickable(onClick = onClose),
             )
             Row(
@@ -251,11 +285,18 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
                 IconBtn(Ico.Down, "Perkecil", onClick = onClose, tint = White)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        t.album.ifEmpty { "LYYT’ZY MUSIC" }.uppercase(),
-                        fontSize = 10.sp,
+                        "SEDANG DIPUTAR",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 1.6.sp,
+                        color = Color(0x88FFFFFF),
+                    )
+                    Text(
+                        t.album.ifEmpty { "NOCTERA" }.uppercase(),
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                        color = Color(0xB8FFFFFF),
+                        letterSpacing = 1.2.sp,
+                        color = Color(0xCCFFFFFF),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -266,7 +307,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
 
         // Artwork utama
         val artScale by animateFloatAsState(
-            targetValue = if (s.playing) 1f else .82f,
+            targetValue = if (s.playing) 1f else .85f,
             animationSpec = spring(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow),
             label = "artScale",
         )
@@ -277,26 +318,26 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             label = "fy",
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp),
+            Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val artShape = RoundedCornerShape(20.dp)
-            Art(
-                t,
-                900,
+            val artShape = RoundedCornerShape(18.dp)
+            Box(
                 Modifier
                     .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .graphicsLayer {
                         val f = if (s.playing) fy else 0f
-                        translationY = -6.dp.toPx() * f
+                        translationY = -5.dp.toPx() * f
                         scaleX = artScale
                         scaleY = artScale
                     }
-                    .shadow(28.dp, artShape, ambientColor = Color.Black, spotColor = tint.copy(alpha = .55f)),
-                artShape,
-            )
+                    .shadow(32.dp, artShape, ambientColor = Color.Black, spotColor = tint.copy(alpha = .65f))
+                    .border(0.75.dp, Color(0x2EFFFFFF), artShape),
+            ) {
+                Art(t, 900, Modifier.fillMaxSize(), artShape)
+            }
         }
 
         // Judul, artis, favorit, opsi
@@ -436,7 +477,8 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             IconBtn(Ico.Prev, "Sebelumnya", size = 56.dp, iconSize = 34.dp, tint = White) { Player.prev() }
             Box(
                 Modifier
-                    .size(72.dp)
+                    .size(74.dp)
+                    .shadow(18.dp, CircleShape, ambientColor = Color.Black, spotColor = tint.copy(alpha = .5f))
                     .clip(CircleShape)
                     .background(White)
                     .pressable(.92f, .92f) { Player.toggle() },
@@ -485,15 +527,16 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             }
         }
         val left = ((sleepEnd - now) / 60_000L + 1).coerceAtLeast(1)
-        val barShape = RoundedCornerShape(22.dp)
+        val barShape = RoundedCornerShape(24.dp)
 
         Row(
             Modifier
                 .fillMaxWidth()
                 .padding(bottom = 14.dp)
                 .clip(barShape)
-                .background(Color(0x18FFFFFF))
-                .border(1.dp, Color(0x24FFFFFF), barShape)
+                .background(Color(0x22FFFFFF))
+                .background(Brush.verticalGradient(listOf(Color(0x1EFFFFFF), Color(0x06FFFFFF))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x48FFFFFF), Color(0x18FFFFFF))), barShape)
                 .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -524,6 +567,7 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
             Slot(Ico.Queue, "Antrean", onClick = onQueue)
         }
         if (showSleep) SleepSheet(sleepEnd > 0) { showSleep = false }
+        }
     }
 }
 

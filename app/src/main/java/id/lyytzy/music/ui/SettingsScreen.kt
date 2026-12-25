@@ -315,7 +315,7 @@ private fun AboutSettings() {
 
     SettingsPage("Tentang", "") {
         Column(Modifier.fillMaxWidth().padding(horizontal = PadX).staggerIn(1), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("LYYT'ZY", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            Text("NOCTERA", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
             Text("Music", color = Text2, fontSize = 16.sp, letterSpacing = 4.sp)
             Text("Versi $version", Modifier.padding(top = 10.dp), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
         }

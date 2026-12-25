@@ -155,8 +155,12 @@ fun AuthScreen() {
 
     AuthShell {
         Spacer(Modifier.height(48.dp))
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(84.dp))
-        Text("LYYT’ZY", Modifier.padding(top = 14.dp), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+        Image(
+            painterResource(R.drawable.noctera_logo), null,
+            Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Line, RoundedCornerShape(22.dp)),
+            contentScale = ContentScale.Crop,
+        )
+        Text("NOCTERA", Modifier.padding(top = 14.dp), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
         Text("Music", fontSize = 14.sp, fontWeight = FontWeight.Light, color = Text2, letterSpacing = 4.sp)
         Spacer(Modifier.height(32.dp))
         Text(if (register) "Buat akunmu" else "Masuk ke akunmu", fontSize = 24.sp, fontWeight = FontWeight.Bold)

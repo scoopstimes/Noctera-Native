@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -48,36 +49,79 @@ import kotlin.math.sin
 private fun <T> eased() = spring<T>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)
 
 /**
- * "Liquid glass" tanpa blur (token --liquid / --rim di web): dasar abu solid, pantulan putih
- * diagonal, tepi tipis, dan highlight di sisi atas.
+ * Efek Liquid Glass ala iOS / Apple Music:
+ * Latar kaca semi-transparan, pantulan cahaya diagonal (refraction),
+ * garis tepi spekular gradasi, highlight atas, dan bayangan lembut.
  */
-fun Modifier.liquid(shape: Shape, borderColor: Color = Line, rim: Boolean = true): Modifier = this
-    .clip(shape)
-    .background(Surface2)
-    .background(
+fun Modifier.liquid(shape: Shape, borderColor: Color = Line, rim: Boolean = true): Modifier {
+    val baseBg = if (Pal.light) Color(0xC2F6F6FA) else Color(0xA8141418)
+    val glassSheen = if (Pal.light) {
         Brush.linearGradient(
-            0f to Color(0x2BFFFFFF), 0.24f to Color(0x0DFFFFFF), 0.52f to Color(0x00FFFFFF),
-            0.76f to Color(0x08FFFFFF), 1f to Color(0x1AFFFFFF),
-            start = Offset.Zero, end = Offset.Infinite,
-        ),
-    )
-    .border(1.dp, borderColor, shape)
-    .then(
-        if (!rim) Modifier else Modifier.drawBehind {
-            val y = 0.5f
-            drawLine(Color(0x38FFFFFF), Offset(size.height * .25f, y), Offset(size.width - size.height * .25f, y), strokeWidth = 1.5f)
-        },
-    )
+            0f to Color(0x66FFFFFF),
+            0.35f to Color(0x1EFFFFFF),
+            0.7f to Color(0x05FFFFFF),
+            1f to Color(0x33FFFFFF),
+            start = Offset.Zero,
+            end = Offset.Infinite,
+        )
+    } else {
+        Brush.linearGradient(
+            0f to Color(0x36FFFFFF),
+            0.28f to Color(0x12FFFFFF),
+            0.55f to Color(0x03FFFFFF),
+            0.82f to Color(0x0AFFFFFF),
+            1f to Color(0x20FFFFFF),
+            start = Offset.Zero,
+            end = Offset.Infinite,
+        )
+    }
+    val rimBrush = if (Pal.light) {
+        Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x22000000), Color(0x44FFFFFF)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0x5CFFFFFF), Color(0x16FFFFFF), Color(0x30FFFFFF)))
+    }
+    return this
+        .shadow(
+            elevation = 18.dp,
+            shape = shape,
+            ambientColor = Color.Black.copy(alpha = if (Pal.light) .18f else .55f),
+            spotColor = Color.Black.copy(alpha = if (Pal.light) .18f else .55f),
+        )
+        .clip(shape)
+        .background(baseBg)
+        .background(glassSheen)
+        .border(1.dp, rimBrush, shape)
+        .then(
+            if (!rim) Modifier else Modifier.drawBehind {
+                val y = 1f
+                drawLine(
+                    if (Pal.light) Color(0xAAFFFFFF) else Color(0x4DFFFFFF),
+                    Offset(size.height * .2f, y),
+                    Offset(size.width - size.height * .2f, y),
+                    strokeWidth = 1.5f,
+                )
+            },
+        )
+}
 
 /**
- * Kaca ringan untuk bilah melayang: isi hitam transparan, kilau tipis di sisi atas, dan garis tepi 1dp.
- * Sengaja tanpa blur dan hanya satu gradasi, supaya murah digambar saat menyusut atau bergulir.
+ * Kaca ringan untuk bilah melayang atau kartu sekunder: semi-transparan, kilau atas, dan tepi spekular.
  */
 fun Modifier.glassLite(shape: Shape): Modifier = this
     .clip(shape)
-    .background(Color(0x8C101010))
-    .background(Brush.verticalGradient(0f to Color(0x1AFFFFFF), 0.5f to Color(0x05FFFFFF), 1f to Color(0x00FFFFFF)))
-    .border(1.dp, Color(0x26FFFFFF), shape)
+    .background(if (Pal.light) Color(0xB8F5F5F8) else Color(0x9E141418))
+    .background(
+        Brush.verticalGradient(
+            0f to Color(if (Pal.light) 0x55FFFFFF else 0x24FFFFFF),
+            0.5f to Color(0x08FFFFFF),
+            1f to Color(0x10FFFFFF),
+        ),
+    )
+    .border(
+        1.dp,
+        Brush.verticalGradient(listOf(Color(0x44FFFFFF), Color(0x14FFFFFF), Color(0x22FFFFFF))),
+        shape,
+    )
 
 /** Latar ambien global: gradasi miring + dua cahaya putih lembut. */
 fun Modifier.ambient(): Modifier = this
