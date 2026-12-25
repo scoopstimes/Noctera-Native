@@ -1,57 +1,39 @@
 package com.januplatforms.noctera.ui
 
+import android.app.Activity
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.border
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.core.view.WindowCompat
-import android.app.Activity
-import android.content.ContextWrapper
-import kotlin.math.abs
-import com.januplatforms.noctera.R
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
@@ -59,20 +41,41 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.januplatforms.noctera.R
 import com.januplatforms.noctera.data.Item
 import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.data.Settings
 import com.januplatforms.noctera.player.Player
+import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private class MenuTarget(val item: Item, val playlistId: String?)
@@ -174,7 +177,7 @@ private fun MainApp() {
     }
 
     val density = LocalDensity.current
-    val reduceMotion by com.januplatforms.noctera.data.Settings.reduceMotion.collectAsState()
+    val reduceMotion by Settings.reduceMotion.collectAsState()
     var barsHeight by remember { mutableStateOf(0.dp) }
     // Bar nav menyusut saat daftar digulir ke bawah, melebar lagi saat digulir ke atas.
     var scrollCollapsed by remember { mutableStateOf(false) }
@@ -252,7 +255,7 @@ private fun MainApp() {
                 }
             }
 
-            // Mini player + tab bar melayang (kaca), seperti di web.
+            // Mini player + tab bar melayang (kaca lebih pekat), seperti di web.
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp).padding(bottom = 8.dp)
                     .onSizeChanged { barsHeight = with(density) { it.height.toDp() } },
@@ -347,8 +350,8 @@ private fun Splash() {
             logo.animateTo(1f, spring(dampingRatio = .5f, stiffness = Spring.StiffnessLow))
         }
         LaunchedEffect(Unit) { delay(450); text.animateTo(1f, tween(700)) }
-        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "splashPulse")
-        val ring by pulse.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1400)), label = "ring")
+        val pulse = rememberInfiniteTransition(label = "splashPulse")
+        val ring by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1400)), label = "ring")
         Box(Modifier.fillMaxSize().background(Bg).ambient(), contentAlignment = Alignment.Center) {
             Box(contentAlignment = Alignment.Center) {
                 Box(
@@ -383,10 +386,10 @@ val LocalBottomInset = compositionLocalOf { 0.dp }
 private fun isSettingsChild(route: String?) = route?.startsWith("settings/") == true
 
 @Composable
-fun bottomPad(extra: androidx.compose.ui.unit.Dp = 24.dp) = PaddingValues(bottom = LocalBottomInset.current + extra)
+fun bottomPad(extra: Dp = 24.dp) = PaddingValues(bottom = LocalBottomInset.current + extra)
 
 @Composable
-fun bottomInset(extra: androidx.compose.ui.unit.Dp = 24.dp) = LocalBottomInset.current + extra
+fun bottomInset(extra: Dp = 24.dp) = LocalBottomInset.current + extra
 
 @Composable
 private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, onHome: () -> Unit, onSearch: () -> Unit, onProfile: () -> Unit) {
@@ -408,9 +411,15 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
             }
         }
         if (showSearch) Box(
-            Modifier.size(44.dp).liquid(CircleShape).pressable(.9f, .9f, onClick = onSearch),
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(if (Pal.light) Color(0xE8FFFFFF) else Color(0xD91A1A1F))
+                .border(0.75.dp, if (Pal.light) Color(0x28000000) else Color(0x36FFFFFF), CircleShape)
+                .liquid(CircleShape)
+                .pressable(.9f, .9f, onClick = onSearch),
             contentAlignment = Alignment.Center,
-        ) { Icon(Ico.Search, "Cari", Modifier.size(20.dp), tint = Text2) }
+        ) { Icon(Ico.Search, "Cari", Modifier.size(20.dp), tint = Fg) }
         Spacer(Modifier.width(8.dp))
         UserAvatar(44.dp, Modifier.pressable(.9f, .9f, onClick = onProfile))
     }
@@ -418,7 +427,7 @@ private fun TopBar(showBack: Boolean, showSearch: Boolean, onBack: () -> Unit, o
 
 /**
  * Tab bar Liquid Glass gaya Apple Music: kapsul penuh dengan pil indikator kaca yang meluncur memakai pegas.
- * Tidak lagi menyusut menjadi bulatan; saat digulir ke bawah, bar turun halus agar MiniPlayer ikut turun.
+ * Lapisan kaca dibuat lebih pekat agar kontrasnya terjaga di atas daftar konten.
  */
 @Composable
 private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> Unit) {
@@ -427,10 +436,26 @@ private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> 
     val pillShape = RoundedCornerShape(23.dp)
     val barH = 56.dp
     val pad = 5.dp
-    BoxWithConstraints(Modifier.fillMaxWidth().liquid(shape)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    if (Pal.light) listOf(Color(0xF2FFFFFF), Color(0xEAEAEFF5))
+                    else listOf(Color(0xEB1B1B20), Color(0xE0111115)),
+                ),
+            )
+            .border(
+                0.75.dp,
+                if (Pal.light) Color(0x26000000) else Color(0x30FFFFFF),
+                shape,
+            )
+            .liquid(shape),
+    ) {
         val innerW = maxWidth - pad * 2
         val cellW = innerW / tabs.size
-        val spec = spring<androidx.compose.ui.unit.Dp>(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow)
+        val spec = spring<Dp>(dampingRatio = .72f, stiffness = Spring.StiffnessMediumLow)
         val x by animateDpAsState(cellW * idx.coerceAtLeast(0), spec, label = "pill")
         val alpha by animateFloatAsState(if (idx >= 0) 1f else 0f, label = "pillA")
 
@@ -444,13 +469,13 @@ private fun TabBar(tabs: List<NavTab>, selected: String?, onSelect: (NavTab) -> 
                     .clip(pillShape)
                     .background(
                         Brush.verticalGradient(
-                            if (Pal.light) listOf(Color(0xFFFFFFFF), Color(0xDDF0F0F5))
-                            else listOf(Color(0x36FFFFFF), Color(0x14FFFFFF)),
+                            if (Pal.light) listOf(Color(0xFFFFFFFF), Color(0xFFF2F2F7))
+                            else listOf(Color(0x52FFFFFF), Color(0x2BFFFFFF)),
                         ),
                     )
                     .border(
                         0.75.dp,
-                        if (Pal.light) Color(0x24000000) else Color(0x38FFFFFF),
+                        if (Pal.light) Color(0x2E000000) else Color(0x4AFFFFFF),
                         pillShape,
                     ),
             )
