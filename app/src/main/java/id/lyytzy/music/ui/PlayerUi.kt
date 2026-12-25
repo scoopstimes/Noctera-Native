@@ -19,9 +19,12 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -35,11 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -433,71 +440,79 @@ fun NowPlaying(onClose: () -> Unit, onQueue: () -> Unit, onLyrics: () -> Unit) {
                 )
             }
 
-            // Scrubber gaya Apple Music (thumb sejajar di tengah track)
-            val trackHeight by animateDpAsState(if (isScrubbing) 8.dp else 4.dp, label = "trackH")
+            // Scrubber minimalis tanpa buletan (Canvas + gesture)
+            val trackHeight by animateDpAsState(if (isScrubbing) 5.dp else 3.dp, label = "trackH")
+            val activeFrac = (drag ?: frac).coerceIn(0f, 1f)
+            val currentFrac by rememberUpdatedState(activeFrac)
+            val currentDur by rememberUpdatedState(dur)
+
             Column(Modifier.padding(top = 16.dp)) {
-                val sliderColors = SliderDefaults.colors(
-                    thumbColor = White,
-                    activeTrackColor = White,
-                    inactiveTrackColor = Color(0x38FFFFFF),
-                )
-                Slider(
-                    value = drag ?: frac,
-                    onValueChange = { drag = it },
-                    onValueChangeFinished = {
-                        drag?.let { Player.seekTo(it * dur) }
-                        drag = null
-                    },
-                    enabled = dur > 0,
-                    colors = sliderColors,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 28.dp),
-                    thumb = {
-                        Box(
-                            Modifier.size(28.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(if (isScrubbing) 14.dp else 8.dp)
-                                    .clip(CircleShape)
-                                    .background(White)
-                                    .shadow(4.dp, CircleShape),
+                        .height(28.dp)
+                        .pointerInput(dur > 0) {
+                            if (dur <= 0) return@pointerInput
+                            detectTapGestures { offset ->
+                                val nextFrac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                drag = null
+                                Player.seekTo(nextFrac * currentDur)
+                            }
+                        }
+                        .pointerInput(dur > 0) {
+                            if (dur <= 0) return@pointerInput
+                            var scrubFrac = currentFrac
+                            detectHorizontalDragGestures(
+                                onDragStart = { offset ->
+                                    scrubFrac = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    drag = scrubFrac
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    change.consume()
+                                    scrubFrac = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                    drag = scrubFrac
+                                },
+                                onDragEnd = {
+                                    Player.seekTo(scrubFrac * currentDur)
+                                    drag = null
+                                },
+                                onDragCancel = { drag = null },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+                        val h = trackHeight.toPx()
+                        val cy = size.height / 2f
+                        val r = h / 2f
+                        val activeW = size.width * activeFrac
+
+                        drawRoundRect(
+                            color = Color(0x33FFFFFF),
+                            topLeft = Offset(0f, cy - r),
+                            size = Size(size.width, h),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                        if (activeW > 0f) {
+                            drawRoundRect(
+                                color = White,
+                                topLeft = Offset(0f, cy - r),
+                                size = Size(activeW, h),
+                                cornerRadius = CornerRadius(r, r),
                             )
                         }
-                    },
-                    track = { st ->
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(28.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            SliderDefaults.Track(
-                                sliderState = st,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(trackHeight),
-                                colors = sliderColors,
-                                enabled = dur > 0,
-                                thumbTrackGapSize = 0.dp,
-                                trackInsideCornerSize = 0.dp,
-                                drawStopIndicator = null,
-                            )
-                        }
-                    },
-                )
+                    }
+                }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
                     Text(
-                        fmtTime(drag?.let { it * dur } ?: p.position),
+                        fmtTime(activeFrac * dur),
                         fontSize = 11.5.sp,
                         color = Color(0x99FFFFFF),
                         style = TextStyle(fontFeatureSettings = "tnum"),
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "-${fmtTime((dur - (drag?.let { it * dur } ?: p.position)).coerceAtLeast(0f))}",
+                        "-${fmtTime((dur - activeFrac * dur).coerceAtLeast(0f))}",
                         fontSize = 11.5.sp,
                         color = Color(0x99FFFFFF),
                         style = TextStyle(fontFeatureSettings = "tnum"),
