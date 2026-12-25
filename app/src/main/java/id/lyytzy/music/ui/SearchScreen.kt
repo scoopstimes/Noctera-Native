@@ -1,4 +1,4 @@
-﻿package com.januplatforms.noctera.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,7 +94,7 @@ fun SearchScreen() {
                 when {
                     r == null -> item { SkeletonRows() }
                     r.isFailure -> item { StateBox("Pencarian gagal", r.exceptionOrNull()?.message.orEmpty(), "Coba lagi") { attempt++ } }
-                    r.getOrThrow().isEmpty() -> item { StateBox("Tidak ada hasil", "Tidak ditemukan untuk â€œ$qâ€. Periksa ejaan atau ganti kategori.") }
+                    r.getOrThrow().isEmpty() -> item { StateBox("Tidak ada hasil", "Tidak ditemukan untuk “$q”. Periksa ejaan atau ganti kategori.") }
                     filter == "song" -> item { TrackList(r.getOrThrow()) }
                     else -> item { CardGrid(r.getOrThrow(), if (filter == "artist") 3 else 2) }
                 }

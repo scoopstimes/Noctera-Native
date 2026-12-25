@@ -1,4 +1,4 @@
-﻿package com.januplatforms.noctera.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring

@@ -1,4 +1,4 @@
-﻿package com.januplatforms.noctera.ui
+package com.januplatforms.noctera.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -147,7 +147,7 @@ fun ProfileScreen() {
             }
             SettingsDivider()
             SettingsRow(Ico.SyncIc, "Sinkronkan sekarang", "Kirim dan ambil data terbaru dari akun") {
-                Sync.syncNow(); a.toast("Menyinkronkanâ€¦")
+                Sync.syncNow(); a.toast("Menyinkronkan…")
             }
             SettingsDivider()
             SettingsRow(Ico.Logout, "Keluar", tint = Danger) { a.confirmSignOut() }
@@ -212,7 +212,7 @@ private fun SyncPill(state: Sync.State) {
             Text(
                 when (it) {
                     Sync.State.Idle -> "Tersinkron dengan akun"
-                    Sync.State.Syncing -> "Menyinkronkanâ€¦"
+                    Sync.State.Syncing -> "Menyinkronkan…"
                     Sync.State.Offline -> "Menunggu koneksi"
                 },
                 color = Text2, fontSize = 13.sp,

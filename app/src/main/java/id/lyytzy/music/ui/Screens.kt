@@ -1,4 +1,4 @@
-﻿package com.januplatforms.noctera.ui
+package com.januplatforms.noctera.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -208,7 +208,7 @@ fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyCol
     item { PageHead(title) }
     seeds.forEach { seed ->
         item {
-            SectionHeader("Hasil untuk â€œ$seedâ€")
+            SectionHeader("Hasil untuk “$seed”")
             Load("$type$seed", { SkeletonRail() }, { Api.search(seed, type, 18) }) {
                 if (type == "playlist" && seed == seeds.first()) Mosaic(it) else CardGrid(it, if (type == "artist") 3 else 2)
             }
@@ -299,12 +299,12 @@ fun MineScreen(id: String) {
                 if (p.tracks.isNotEmpty()) LyButton("Putar", icon = Ico.Play) { a.playList(p.tracks, 0) }
                 LyButton("Ganti nama", ghost = true) { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }
                 LyButton("Hapus", ghost = true) {
-                    a.confirm("Hapus playlist?", "â€œ${p.name}â€ akan dihapus dari akunmu.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
+                    a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari akunmu.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
-        if (p.tracks.isEmpty()) item { StateBox("Playlist masih kosong", "Cari lagu, buka menu tiga titik, lalu pilih â€œTambah ke playlistâ€.", "Cari lagu") { a.openSearch() } }
+        if (p.tracks.isEmpty()) item { StateBox("Playlist masih kosong", "Cari lagu, buka menu tiga titik, lalu pilih “Tambah ke playlist”.", "Cari lagu") { a.openSearch() } }
         else item { TrackList(p.tracks, playlistId = p.id) }
     }
 }
@@ -341,7 +341,7 @@ fun DiagnosticsScreen() {
         )
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LyButton("Ambil respons", enabled = !busy && value.isNotBlank(), onClick = {
-                busy = true; output = "Memuatâ€¦"
+                busy = true; output = "Memuat…"
                 scope.launch {
                     output = try { Api.inspect(ep, value.trim(), entity).let { (base, json) -> "$base\n\n$json" } }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
