@@ -1,4 +1,4 @@
-﻿package com.januplatforms.noctera.ui
+package com.januplatforms.noctera.ui
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
