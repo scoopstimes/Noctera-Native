@@ -42,9 +42,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val IgUrl = "https://instagram.com/"
-private const val TiktokUrl = "https://tiktok.com/"
-private const val DonateUrl = "https://januplayforms.netlify.app/donasi"
+private const val IgUrl = "https://instagram.com/januaradhin"
+private const val TiktokUrl = "https://tiktok.com/@janumengakuwni"
+private const val DonateUrl = "https://januplatforms.netlify.app/donasi"
 
 /** Pengaturan: [section] null = menu utama, selain itu salah satu submenu. */
 @Composable
