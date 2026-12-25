@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import com.januplatforms.noctera.data.Settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -54,7 +55,7 @@ fun hl(a: Float) = if (Pal.light) Color.Black.copy(alpha = a * .45f) else Color.
 
 @OptIn(ExperimentalTextApi::class)
 val Outfit = FontFamily(
-    listOf(300, 400, 500, 600, 700, 800).map { w ->
+    listOf(400, 500, 600, 700, 800, 900).map { w ->
         Font(R.font.outfit, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     },
 )
@@ -73,16 +74,25 @@ private fun scheme(): ColorScheme {
     )
 }
 
-
 private fun outfitTypography(): Typography {
     val t = Typography()
-    fun s(x: androidx.compose.ui.text.TextStyle) = x.copy(fontFamily = Outfit)
+    fun s(x: TextStyle, weight: FontWeight) = x.copy(fontFamily = Outfit, fontWeight = weight)
     return t.copy(
-        displayLarge = s(t.displayLarge), displayMedium = s(t.displayMedium), displaySmall = s(t.displaySmall),
-        headlineLarge = s(t.headlineLarge), headlineMedium = s(t.headlineMedium), headlineSmall = s(t.headlineSmall),
-        titleLarge = s(t.titleLarge), titleMedium = s(t.titleMedium), titleSmall = s(t.titleSmall),
-        bodyLarge = s(t.bodyLarge), bodyMedium = s(t.bodyMedium), bodySmall = s(t.bodySmall),
-        labelLarge = s(t.labelLarge), labelMedium = s(t.labelMedium), labelSmall = s(t.labelSmall),
+        displayLarge = s(t.displayLarge, FontWeight.Bold),
+        displayMedium = s(t.displayMedium, FontWeight.Bold),
+        displaySmall = s(t.displaySmall, FontWeight.SemiBold),
+        headlineLarge = s(t.headlineLarge, FontWeight.Bold),
+        headlineMedium = s(t.headlineMedium, FontWeight.SemiBold),
+        headlineSmall = s(t.headlineSmall, FontWeight.SemiBold),
+        titleLarge = s(t.titleLarge, FontWeight.SemiBold),
+        titleMedium = s(t.titleMedium, FontWeight.SemiBold),
+        titleSmall = s(t.titleSmall, FontWeight.Medium),
+        bodyLarge = s(t.bodyLarge, FontWeight.Medium),
+        bodyMedium = s(t.bodyMedium, FontWeight.Medium),
+        bodySmall = s(t.bodySmall, FontWeight.Normal),
+        labelLarge = s(t.labelLarge, FontWeight.SemiBold),
+        labelMedium = s(t.labelMedium, FontWeight.Medium),
+        labelSmall = s(t.labelSmall, FontWeight.Medium),
     )
 }
 
