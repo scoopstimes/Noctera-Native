@@ -1,4 +1,4 @@
-package com.januplatforms.noctera.ui
+﻿package com.januplatforms.noctera.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,10 +30,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.lyytzy.music.data.Api
-import id.lyytzy.music.data.Item
-import id.lyytzy.music.data.Library
-import id.lyytzy.music.player.Player
+import com.januplatforms.noctera.data.Api
+import com.januplatforms.noctera.data.Item
+import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.player.Player
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -208,7 +208,7 @@ fun CollectionScreen(title: String, type: String, seeds: List<String>) = LazyCol
     item { PageHead(title) }
     seeds.forEach { seed ->
         item {
-            SectionHeader("Hasil untuk “$seed”")
+            SectionHeader("Hasil untuk â€œ$seedâ€")
             Load("$type$seed", { SkeletonRail() }, { Api.search(seed, type, 18) }) {
                 if (type == "playlist" && seed == seeds.first()) Mosaic(it) else CardGrid(it, if (type == "artist") 3 else 2)
             }
@@ -299,12 +299,12 @@ fun MineScreen(id: String) {
                 if (p.tracks.isNotEmpty()) LyButton("Putar", icon = Ico.Play) { a.playList(p.tracks, 0) }
                 LyButton("Ganti nama", ghost = true) { a.askName("Ganti nama", "Simpan nama", p.name) { Library.renamePlaylist(p.id, it) } }
                 LyButton("Hapus", ghost = true) {
-                    a.confirm("Hapus playlist?", "“${p.name}” akan dihapus dari akunmu.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
+                    a.confirm("Hapus playlist?", "â€œ${p.name}â€ akan dihapus dari akunmu.", "Hapus playlist") { Library.deletePlaylist(p.id); a.back() }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
-        if (p.tracks.isEmpty()) item { StateBox("Playlist masih kosong", "Cari lagu, buka menu tiga titik, lalu pilih “Tambah ke playlist”.", "Cari lagu") { a.openSearch() } }
+        if (p.tracks.isEmpty()) item { StateBox("Playlist masih kosong", "Cari lagu, buka menu tiga titik, lalu pilih â€œTambah ke playlistâ€.", "Cari lagu") { a.openSearch() } }
         else item { TrackList(p.tracks, playlistId = p.id) }
     }
 }
@@ -321,13 +321,13 @@ fun DiagnosticsScreen() {
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomInset(24.dp))) {
         PageHead("Diagnostik API", "Lihat JSON asli dari server. Salin hasilnya bila ada data yang tidak tampil.")
-        val playCalls by id.lyytzy.music.player.Player.playDuringCallsFlow.collectAsState()
+        val playCalls by com.januplatforms.noctera.player.Player.playDuringCallsFlow.collectAsState()
         Row(Modifier.fillMaxWidth().padding(horizontal = PadX).padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Tetap putar saat telepon", fontWeight = FontWeight.Medium)
                 Text("Abaikan audio focus: lagu tetap bunyi di atas suara telepon.", color = Text2, fontSize = 13.sp)
             }
-            Switch(playCalls, { id.lyytzy.music.player.Player.setPlayDuringCalls(it) })
+            Switch(playCalls, { com.januplatforms.noctera.player.Player.setPlayDuringCalls(it) })
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = PadX), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("search", "song", "album", "artist", "playlist").forEach { Chip(it, it == ep) { ep = it } }
@@ -341,7 +341,7 @@ fun DiagnosticsScreen() {
         )
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LyButton("Ambil respons", enabled = !busy && value.isNotBlank(), onClick = {
-                busy = true; output = "Memuat…"
+                busy = true; output = "Memuatâ€¦"
                 scope.launch {
                     output = try { Api.inspect(ep, value.trim(), entity).let { (base, json) -> "$base\n\n$json" } }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -351,7 +351,7 @@ fun DiagnosticsScreen() {
             })
             LyButton("Salin", ghost = true) { clip.setText(AnnotatedString(output)); a.toast("JSON disalin") }
         }
-        val lastErr by id.lyytzy.music.player.Player.lastError.collectAsState()
+        val lastErr by com.januplatforms.noctera.player.Player.lastError.collectAsState()
         if (lastErr.isNotEmpty()) {
             Text("Galat pemutaran terakhir", Modifier.padding(horizontal = PadX), fontWeight = FontWeight.SemiBold)
             SelectionContainer {

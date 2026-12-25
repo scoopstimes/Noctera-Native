@@ -1,4 +1,4 @@
-package com.januplatforms.noctera
+﻿package com.januplatforms.noctera
 
 import android.Manifest
 import android.content.ComponentName
@@ -11,14 +11,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import id.lyytzy.music.data.Auth
-import id.lyytzy.music.data.Library
-import id.lyytzy.music.data.Settings
-import id.lyytzy.music.data.Sync
-import id.lyytzy.music.player.PlaybackService
-import id.lyytzy.music.player.Player
-import id.lyytzy.music.ui.App
-import id.lyytzy.music.ui.LyytzyTheme
+import com.januplatforms.noctera.data.Auth
+import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.data.Settings
+import com.januplatforms.noctera.data.Sync
+import com.januplatforms.noctera.player.PlaybackService
+import com.januplatforms.noctera.player.Player
+import com.januplatforms.noctera.ui.App
+import com.januplatforms.noctera.ui.LyytzyTheme
 
 class MainActivity : ComponentActivity() {
     private var controller: ListenableFuture<MediaController>? = null

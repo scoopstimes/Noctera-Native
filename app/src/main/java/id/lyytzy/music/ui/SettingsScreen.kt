@@ -1,4 +1,4 @@
-package com.januplatforms.noctera.ui
+﻿package com.januplatforms.noctera.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,11 +23,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.imageLoader
-import id.lyytzy.music.data.Auth
-import id.lyytzy.music.data.Library
-import id.lyytzy.music.data.Settings
-import id.lyytzy.music.data.Sync
-import id.lyytzy.music.player.Player
+import com.januplatforms.noctera.data.Auth
+import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.data.Settings
+import com.januplatforms.noctera.data.Sync
+import com.januplatforms.noctera.player.Player
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -92,7 +92,7 @@ private fun SettingsHome() {
             SettingsDivider()
             SettingsRow(
                 Ico.SyncIc, "Sinkronisasi & data",
-                when (sync) { Sync.State.Idle -> "Tersinkron"; Sync.State.Syncing -> "Menyinkronkan…"; Sync.State.Offline -> "Menunggu koneksi" },
+                when (sync) { Sync.State.Idle -> "Tersinkron"; Sync.State.Syncing -> "Menyinkronkanâ€¦"; Sync.State.Offline -> "Menunggu koneksi" },
             ) { a.navigate("settings/data") }
         }
         SettingsGroup(index = 3) {
@@ -175,7 +175,7 @@ private fun PasswordDialog(dismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(enabled = !busy && p1.isNotEmpty() && p2.isNotEmpty(), onClick = { submit() }) { Text(if (busy) "Menyimpan…" else "Simpan") } },
+        confirmButton = { TextButton(enabled = !busy && p1.isNotEmpty() && p2.isNotEmpty(), onClick = { submit() }) { Text(if (busy) "Menyimpanâ€¦" else "Simpan") } },
         dismissButton = { TextButton(enabled = !busy, onClick = dismiss) { Text("Batal") } },
     )
 }
@@ -279,8 +279,8 @@ private fun DataSettings() {
         SettingsGroup("Akun", 1) {
             SettingsRow(
                 Ico.SyncIc, "Sinkronkan sekarang",
-                when (sync) { Sync.State.Idle -> "Tersinkron dengan akun"; Sync.State.Syncing -> "Sedang menyinkronkan…"; Sync.State.Offline -> "Belum tersinkron, dicoba lagi otomatis" },
-            ) { Sync.syncNow(); a.toast("Menyinkronkan…") }
+                when (sync) { Sync.State.Idle -> "Tersinkron dengan akun"; Sync.State.Syncing -> "Sedang menyinkronkanâ€¦"; Sync.State.Offline -> "Belum tersinkron, dicoba lagi otomatis" },
+            ) { Sync.syncNow(); a.toast("Menyinkronkanâ€¦") }
             SettingsDivider()
             SettingsRow(Ico.Info, "Yang disinkronkan", "Favorit, playlist buatan sendiri, riwayat putar dan pencarian, serta antrean terakhir.")
         }
@@ -292,7 +292,7 @@ private fun DataSettings() {
             SettingsDivider()
             SettingsRow(Ico.Recent, "Hapus riwayat putar", "${lib.recent.size} lagu terakhir diputar") {
                 if (lib.recent.isEmpty()) a.toast("Riwayat putar sudah kosong")
-                else a.confirm("Hapus riwayat putar?", "Daftar “Terakhir diputar” di akunmu akan dikosongkan.", "Hapus") { Library.forgetRecent(); a.toast("Riwayat putar dihapus") }
+                else a.confirm("Hapus riwayat putar?", "Daftar â€œTerakhir diputarâ€ di akunmu akan dikosongkan.", "Hapus") { Library.forgetRecent(); a.toast("Riwayat putar dihapus") }
             }
             SettingsDivider()
             SettingsRow(Ico.Trash, "Kosongkan cache gambar", "%.1f MB dipakai di perangkat ini".format(Locale("id"), cache / 1_048_576.0)) {
@@ -322,7 +322,7 @@ private fun AboutSettings() {
         SettingsGroup("Informasi", 2) {
             SettingsRow(Ico.Info, "Lisensi", "GNU General Public License v3.0")
             SettingsDivider()
-            SettingsRow(Ico.Lyrics, "Font", "Outfit — SIL Open Font License")
+            SettingsRow(Ico.Lyrics, "Font", "Outfit â€” SIL Open Font License")
             SettingsDivider()
             SettingsRow(Ico.External, "Kode sumber", "github.com/tratzy/lyytzy-music-android") { uri.openUri(RepoUrl) }
         }

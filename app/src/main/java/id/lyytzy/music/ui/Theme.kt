@@ -1,4 +1,4 @@
-package com.januplatforms.noctera.ui
+﻿package com.januplatforms.noctera.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -11,14 +11,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import id.lyytzy.music.data.Settings
+import com.januplatforms.noctera.data.Settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import id.lyytzy.music.R
+import com.januplatforms.noctera.R
 
 /** Mode tampilan saat ini; ditulis oleh [LyytzyTheme]. Token warna di bawah membacanya, sehingga UI ikut tersusun ulang. */
 object Pal {

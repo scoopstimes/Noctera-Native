@@ -1,4 +1,4 @@
-package com.januplatforms.noctera.ui
+﻿package com.januplatforms.noctera.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -41,18 +41,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.lyytzy.music.data.Auth
-import id.lyytzy.music.data.AvatarImage
-import id.lyytzy.music.data.Library
-import id.lyytzy.music.data.Settings
-import id.lyytzy.music.data.Sync
-import id.lyytzy.music.player.Player
+import com.januplatforms.noctera.data.Auth
+import com.januplatforms.noctera.data.AvatarImage
+import com.januplatforms.noctera.data.Library
+import com.januplatforms.noctera.data.Settings
+import com.januplatforms.noctera.data.Sync
+import com.januplatforms.noctera.player.Player
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Aksi foto profil yang dipakai halaman Profil dan Pengaturan → Akun. */
+/** Aksi foto profil yang dipakai halaman Profil dan Pengaturan â†’ Akun. */
 class AvatarActions(val busy: Boolean, val pick: () -> Unit, val remove: () -> Unit)
 
 @Composable
@@ -132,7 +132,7 @@ fun ProfileScreen() {
             StatTile(lib.recent.size, "Riwayat", Ico.Recent, 5, Modifier.weight(1f)) { a.navigate("recent") }
         }
         Text(
-            "${lib.album.size} album · ${lib.artist.size} artis tersimpan",
+            "${lib.album.size} album Â· ${lib.artist.size} artis tersimpan",
             Modifier.fillMaxWidth().padding(top = 12.dp).staggerIn(6), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
         )
 
@@ -147,7 +147,7 @@ fun ProfileScreen() {
             }
             SettingsDivider()
             SettingsRow(Ico.SyncIc, "Sinkronkan sekarang", "Kirim dan ambil data terbaru dari akun") {
-                Sync.syncNow(); a.toast("Menyinkronkan…")
+                Sync.syncNow(); a.toast("Menyinkronkanâ€¦")
             }
             SettingsDivider()
             SettingsRow(Ico.Logout, "Keluar", tint = Danger) { a.confirmSignOut() }
@@ -212,7 +212,7 @@ private fun SyncPill(state: Sync.State) {
             Text(
                 when (it) {
                     Sync.State.Idle -> "Tersinkron dengan akun"
-                    Sync.State.Syncing -> "Menyinkronkan…"
+                    Sync.State.Syncing -> "Menyinkronkanâ€¦"
                     Sync.State.Offline -> "Menunggu koneksi"
                 },
                 color = Text2, fontSize = 13.sp,
